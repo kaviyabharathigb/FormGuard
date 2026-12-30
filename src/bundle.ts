@@ -15,6 +15,12 @@ export function ready(groups:Group[]) {
     && g.rows.length>0 && g.rows.every(r=>r.status==='Pass'))
 }
 
+export function progress(groups:Group[]) {
+  const unfinished=groups.filter(group=>!ready([group]))
+  const next=unfinished.find(group=>group.rows.some(row=>row.status==='Fail')) ?? unfinished[0]
+  return {count:groups.length-unfinished.length,next}
+}
+
 export async function bundle(groups:Group[],application?:string) {
   if(!ready(groups)) throw Error('Finish every check before downloading.')
   const files:Record<string,Uint8Array>={}

@@ -15,7 +15,13 @@ try{
     await click('Package')
     await page.getByLabel('Include main photo').uncheck()
     await page.getByLabel('Include main PDF').uncheck()
+    await click('Review package')
+    await page.getByText('0 of 0 files ready').waitFor()
+    await click('Choose files')
     await click('+ Add signature')
+    await click('Review package')
+    await page.getByText('0 of 1 file ready').waitFor()
+    await click('Continue with Signature #1')
     const png=await page.evaluate(()=>{
       const c=document.createElement('canvas')
       c.width=400;c.height=100
@@ -42,6 +48,7 @@ try{
     await click('Review package')
     await fit()
     if(process.env.DAY10) await page.screenshot({path:'docs/evidence-pack/package-'+width+'.png',fullPage:true})
+    await page.getByText('2 of 2 files ready').waitFor()
     const [saved]=await Promise.all([page.waitForEvent('download'),zip.click()])
     const parts=[]
     for await(const piece of await saved.createReadStream()) parts.push(piece)

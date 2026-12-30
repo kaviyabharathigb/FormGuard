@@ -54,9 +54,9 @@ function App() {
   const updateExtra=useCallback((id:number,group:Group)=>{
     setExtras(list=>list.map(item=>item.id===id?{...item,group}:item))
   },[])
-  function add(kind:Extra['kind']){
+  function add(kind:Extra['kind'],initial?:Extra['initial']){
     const id=++serial.current
-    setExtras(list=>[...list,{kind,id,group:{title:kind+' #'+id,source:'Additional document',rows:[]}}])
+    setExtras(list=>[...list,{kind,id,initial,group:{title:kind+' #'+id,source:'Additional document',rows:[]}}])
   }
   const [profile,setProfile]=useState<Profile>()
   function activate(p?:Profile) {
@@ -77,7 +77,7 @@ function App() {
     setPdf(pdfMode)
     setDashboard(false)
   }
-  const [scan,setScan] = useState(false)
+  const [scan,setScan] = useState<false | true | Blob>(false)
   const [source,setSource] = useState(false)
   const [pdfLimit,setPdfLimit] = useState('')
   const [pdf,setPdf] = useState(false)
@@ -171,14 +171,27 @@ function App() {
         {!profile && !dashboard && !packing && (pdf || step===0) && <button className="text" onClick={()=>setScan(true)}><ScanLine aria-hidden/>Scan instructions</button>}
       </div>}
       {profile && <p className="activeProfile">Application · <b>{profile.name}</b> · Reset exits this profile</p>}
-      {scan && <Scan mode={pdf?'PDF':'Photo'} cancel={()=>setScan(false)} apply={draft=>{
-        if(pdf) {setPdfLimit(draft.limit);setRevision(n=>n+1)}
-        else {
-          setFields({...draft,unit:'KB'})
-          setSource(true)
-          setEdited(true)
-          setCustom(true)
+      {scan && <Scan initialImage={scan===true?undefined:scan} mode={pdf?'PDF':'Photo'} canAdd={extras.length<6} cancel={()=>setScan(false)} apply={drafts=>{
+        for(const {kind,width,height,limit} of drafts){
+          if(kind==='PDF'){
+            setPdfLimit(limit)
+            setPdfState({limit:+limit*1000})
+            setRevision(n=>n+1)
+            setIncludePdf(true)
+          } else if(kind==='Signature'){
+            add(kind,{width:+width,height:+height,bytes:+limit*1000})
+          } else {
+            go(0)
+            setFields({width,height,limit,unit:'KB'})
+            setSource(true)
+            setEdited(true)
+            setCustom(true)
+            setIncludePhoto(true)
+          }
         }
+        if(drafts.some(row=>row.kind==='Photo')) open(false)
+        else if(drafts.some(row=>row.kind==='PDF')) open(true)
+        else setPacking(true)
         setScan(false)
       }}/>}
       {(packing || extras.length>0) && <section hidden={!packing} className="dashboard pack">
@@ -201,7 +214,7 @@ function App() {
          rows:photoChecks(result || photo,rules,clear,!!error)},
         {title:'PDF',blob:pdfState.blob,source:profile?'Saved profile':pdfState.limit===Number(pdfLimit)*1000 && pdfLimit?'Screenshot reviewed':'Check limit against portal',rows:pdfChecks(pdfState)}
       ] as Group[]).filter(g=>g.title==='PDF'?(profile?.pdf??includePdf):(profile?.photo??includePhoto)).concat(extras.map(item=>item.group))}/>}
-      {visited && <div hidden={packing || scan || dashboard || !pdf}><PdfPanel locked={!!profile} key={revision} confirmed={pdfLimit} update={setPdfState}/></div>}
+      {visited && <div hidden={packing || !!scan || dashboard || !pdf}><PdfPanel locked={!!profile} key={revision} confirmed={pdfLimit} update={setPdfState}/></div>}
       {!packing && !pdf && !scan && !dashboard && <><nav aria-label="Photo preparation">{steps.map((name,i)=><button key={name}
         className={i <= step ? 'reached' : ''} aria-current={step === i ? 'step' : undefined}
         disabled={i >= step} onClick={()=>{ if(i===2){setResult(undefined);setClear(false);setStep(2)}else go(i) }}>
@@ -211,7 +224,7 @@ function App() {
           <div className="eyebrow">STEP 0{step+1} / 04</div>
           <h1 tabIndex={-1} ref={title}>{editing ? 'Edit portal rules' : headings[step]}</h1>
           {step===0 && !editing && <>
-            <p>Choose an example or edit the limits to match your portal.</p>
+            <p>Choose an example or edit the limits to match your portal. {!profile && 'Have a screenshot of the rules? Choose Scan instructions above.'}</p>
             {!profile && <div className="choices" role="radiogroup" aria-label="Choose requirements">
               {[false,true].map(isPortal=>{
                 const value = isPortal ? portal : example
@@ -248,13 +261,14 @@ function App() {
             <div className="actions"><button className="action">Save rules</button><button type="button" onClick={()=>go(0)}>Cancel</button></div>
           </form>}
           {step===1 && <>
-            <p>Use a JPEG or PNG up to 10 MB and 12 megapixels, with at most 8,192 pixels per side.</p>
+            <p>Select your portrait here. {!profile && 'For a screenshot of the rules, use Scan instructions.'} Use a JPEG or PNG up to 10 MB and 12 megapixels, with at most 8,192 pixels per side.</p>
             <input hidden ref={picker} type="file" accept="image/jpeg,image/png" onChange={e=>{
               if(e.target.files?.length) void processImage(e.target.files)
               e.target.value=''
             }}/>
             <button className="drop" disabled={busy} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault(); void processImage(e.dataTransfer.files)}} onClick={()=>picker.current?.click()}>
               <UploadCloud/><strong>{busy?'Checking…':'Choose a photo'}</strong>or drop one file here</button>
+            {!profile && <button className="text" disabled={busy} onClick={()=>setScan(true)}><ScanLine aria-hidden/>Scan instructions</button>}
             <button className="text" onClick={()=>go(0)}><ArrowLeft/>Change requirements</button>
           </>}
           {step===2 && photo && checks && <>
@@ -265,6 +279,10 @@ function App() {
             {!sameShape(photo,rules)?<p role="alert">Choose a photo with the required proportions. We won’t stretch or crop it.</p>:
             <>{!checks.format && <p>Transparent areas will become white in the JPEG preview.</p>}
             <button className="action" disabled={busy} onClick={()=>processImage()}>{busy?'Preparing…':good?'Review original':'Prepare a copy'}<ArrowRight/></button></>}
+            {!profile && !sameShape(photo,rules) && <>
+              <p>Did you select a screenshot of the instructions? You can read its limits here without choosing the file again.</p>
+              <button className="text" onClick={()=>setScan(photo.blob)}><ScanLine aria-hidden/>Scan this image for rules</button>
+            </>}
             <button className="text" onClick={()=>go(1)}>Replace photo</button>
           </>}
           {step===3 && photo && result && <>

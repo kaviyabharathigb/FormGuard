@@ -31,3 +31,40 @@ export function extract(text:string, mode:Mode) {
   if (mode==='Photo' && !width) warnings.push('Check the width and height in pixels.')
   return {width,height,limit,warnings}
 }
+
+export type Kind = Mode | 'Signature'
+export type Requirement = Draft & {kind:Kind,warnings:string[]}
+
+// Group explicit headings before looking for numbers. Never share a mixed row.
+export function extractDocuments(text:string, fallback:Mode):Requirement[] {
+  const blocks=new Map<Kind,string[]>()
+  let current:Kind|undefined
+  let ambiguous=false
+  for(const raw of text.split(/[\r\n;]+|\|(?=\s*(?:photo|signature|pdf))/i)){
+    const line=raw.trim()
+    if(!line) continue
+    const labels:Kind[]=[]
+    if(/\bphoto(?:graph)?\b/i.test(line)) labels.push('Photo')
+    if(/\bsignature\b/i.test(line)) labels.push('Signature')
+    if(/\bpdf\b/i.test(line)) labels.push('PDF')
+    if(labels.length>1){
+      current=undefined
+      ambiguous=true
+      continue
+    }
+    if(labels.length) current=labels[0]
+    else if(!/^(?:max(?:imum)?|min(?:imum)?|size|dimensions?|pixels?|width|height|format|file size|jpe?g|png|under|less than|between|at least)\b/i.test(line)
+      && !/^[\d<>≤≥]/.test(line)) current=undefined
+    if(!current && /^jpe?g\b/i.test(line) && fallback==='Photo') current='Photo'
+    if(!current) continue
+    if(!blocks.has(current)) blocks.set(current,[])
+    blocks.get(current)!.push(line)
+  }
+  if(!blocks.size) blocks.set(fallback,[ambiguous?'':text])
+  return Array.from(blocks,([kind,lines])=>{
+    const source=lines.join('\n').replace(/\bsignature\b/gi,'')
+    const result=extract(source,kind==='PDF'?'PDF':'Photo')
+    if(ambiguous) result.warnings.push('A row naming several documents was skipped. Verify each rule separately.')
+    return {kind,...result}
+  })
+}

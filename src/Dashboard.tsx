@@ -1,9 +1,14 @@
 import {useState,useEffect,useRef} from 'react'
-import {ready,bundle} from './bundle'
+import {ready,bundle,progress} from './bundle'
 import { Download, CheckCircle2, AlertCircle, Clock3 } from 'lucide-react'
 import { summary, report, note, type Group } from './readiness'
 
 export function Dashboard({manage,application,groups,open}:{manage:()=>void,application?:string,groups:Group[],open:(pdf:boolean)=>void}) {
+  const {count,next}=progress(groups)
+  function visit(group:Group){
+    if(group.title.includes('#')) manage()
+    else open(group.title==='PDF')
+  }
   const {passed,failed,pending}=summary(groups.flatMap(group=>group.rows))
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState('')
@@ -37,6 +42,13 @@ export function Dashboard({manage,application,groups,open}:{manage:()=>void,appl
     <div className="totals" role="status">
       <strong>{passed} passed</strong><strong>{failed} failed</strong><strong>{pending} pending</strong>
     </div>
+    <div>
+      <strong>{count} of {groups.length} {groups.length===1?'file':'files'} ready</strong>
+      {next ? <>
+        <p>{next.rows.some(row=>row.status==='Fail')?'Resolve failed checks first.':'Finish the remaining checks to download your ZIP.'}</p>
+        <button className="text" onClick={()=>visit(next)}>Continue with {next.title}</button>
+      </> : !groups.length && <button className="text" onClick={manage}>Choose files</button>}
+    </div>
     <div className="cards">{groups.map(group=><article key={group.title}>
       <h2>{group.title}</h2><p>{group.source}</p>
       <ul>{group.rows.map(row=>{
@@ -45,7 +57,7 @@ export function Dashboard({manage,application,groups,open}:{manage:()=>void,appl
           <span className={'state '+row.status}><Icon aria-hidden/>{row.status}</span></div>
           <p>{row.detail}</p></li>
       })}</ul>
-      <button className="text" onClick={()=>group.title.includes('#')?manage():open(group.title==='PDF')}>Open {group.title}</button>
+      <button className="text" onClick={()=>visit(group)}>Open {group.title}</button>
     </article>)}</div>
     <button className="action" disabled={!ready(groups)||busy} onClick={saveZip}>Download package (.zip)</button>
     <p>{!groups.length?'Choose files in Package.':ready(groups)?'Includes reviewed files and the report. This unencrypted ZIP may retain document metadata. Keep it private.':'Complete all selected checks to enable ZIP download.'}</p>

@@ -15,11 +15,19 @@ A photo can fit an 80 KB limit and still fail because it has the wrong dimension
 3. Open **Package**, deselect the main PDF and add `signature.png` as a signature. Prepare it and confirm that every stroke is visible.
 4. Review the seven checks. Download the ZIP and open the two JPEGs and `readiness.txt`.
 
+## Scan several requirements
+
+Open **Scan instructions** from Photo or PDF. Use one labelled English rule per type. Repeated labels share a draft. Conflicts need manual entry. Rows naming several types together are skipped. Compare each result with the screenshot before applying. Check the rows you want and choose **Apply reviewed rules**. Applying a main rule clears its previous file. Each approved signature adds a new entry in Package. Unchecked drafts are discarded.
+
+To generate a three-row practice screenshot with Vite running, use `$env:SAMPLE17='1'` and then `node test/ocr-browser.mjs` in PowerShell. Select `docs/usability/multi-rules.png`.
+
+If you selected portal instructions as your photo and the proportions fail, choose **Scan this image for rules**. Cancelling returns to the photo check.
+
 ## Other workflows
 
 - **PDF** checks unlocked files up to 10 MB and tries lossless compression when needed. Interactive forms and detected signatures are excluded from compression. Some PDFs will remain over the limit.
 - **Profiles** saves reusable limits and labels in this browser. Choose a non-personal label. Clearing site data removes saved profiles.
-- **Readiness** explains failed or pending checks. Download the report or include it in a package with up to six additional documents.
+- **Readiness** counts ready files and suggests the next document to check. Failed files take priority over pending ones. Download the report or include it in a package with up to six additional documents.
 
 ## Privacy and limits
 

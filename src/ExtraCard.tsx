@@ -1,10 +1,10 @@
 import {useCallback,useEffect,useRef,useState} from 'react'
 import {PdfPanel} from './PdfPanel'
 import {inspect,prepare} from './image'
-import {validRules,type Photo} from './rules'
+import {validRules,type Rules,type Photo} from './rules'
 import {pdfChecks,type PdfState,type Group} from './readiness'
 
-export type Extra={id:number,kind:'Signature'|'PDF'|'Photo',group:Group}
+export type Extra={initial?:Rules,id:number,kind:'Signature'|'PDF'|'Photo',group:Group}
 type Update=(id:number,group:Group)=>void
 
 function AdditionalPdf({item,update}:{item:Extra,update:Update}) {
@@ -17,7 +17,7 @@ function AdditionalPdf({item,update}:{item:Extra,update:Update}) {
 
 function Picture({item,update}:{item:Extra,update:Update}) {
   const signature=item.kind==='Signature'
-  const [rules,setRules]=useState(signature?{width:280,height:100,bytes:50000}:{width:300,height:400,bytes:80000})
+  const [rules,setRules]=useState(item.initial ?? (signature?{width:280,height:100,bytes:50000}:{width:300,height:400,bytes:80000}))
   const [file,setFile]=useState<File>()
   const [result,setResult]=useState<Photo>()
   const [url,setUrl]=useState('')
