@@ -1,0 +1,53 @@
+name: Verify and deploy FormGuard
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build -- --base=/FormGuard/
+      - name: Run Chrome checks with synthetic files
+        shell: bash
+        run: |
+          node test/make-samples.mjs
+          npm run dev -- --host 127.0.0.1 --port 5173 --strictPort &
+          curl --retry 20 --retry-delay 1 --retry-connrefused -fsS http://127.0.0.1:5173/ >/dev/null
+          for file in test/*browser.mjs; do
+            echo "$file"
+            node "$file"
+          done
+      - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with:
+          path: dist
+  deploy:
+    needs: verify
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency: pages
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment
