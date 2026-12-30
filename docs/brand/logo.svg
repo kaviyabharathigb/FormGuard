@@ -1,0 +1,7 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" width="335" height="64" viewBox="0 0 335 64" role="img" aria-labelledby="title">
+<title id="title">FormGuard</title>
+<rect x="0" y="0" width="335" height="64" rx="0" fill="none" stroke="none"/>
+<g transform="translate(0 0) scale(1)"><g transform="translate(0 0) scale(1)"><rect x="0" y="0" width="64" height="64" rx="16" fill="#102442" stroke="none"/><path d="M16 10H37L49 22V36Q49 47 32 55Q15 47 15 36V11Z" fill="#66F2C3"/><path d="M36 10V23H50" fill="#096753"/><path d="M23 33L30 40L42 28" stroke="#102442" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g>
+<text x="77" y="48" font-family="Arial, sans-serif" font-size="46" fill="#102442" font-weight="700" text-anchor="start">FormGuard</text></g>
+
+</svg>

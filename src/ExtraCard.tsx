@@ -1,0 +1,85 @@
+import {useCallback,useEffect,useRef,useState} from 'react'
+import {PdfPanel} from './PdfPanel'
+import {inspect,prepare} from './image'
+import {validRules,type Photo} from './rules'
+import {pdfChecks,type PdfState,type Group} from './readiness'
+
+export type Extra={id:number,kind:'Signature'|'PDF'|'Photo',group:Group}
+type Update=(id:number,group:Group)=>void
+
+function AdditionalPdf({item,update}:{item:Extra,update:Update}) {
+  const {id,group:{title}}=item
+  const publish=useCallback((state:PdfState)=>{
+    update(id,{title,source:'Additional PDF',blob:state.blob,rows:pdfChecks(state)})
+  },[id,title,update])
+  return <PdfPanel embedded locked={false} confirmed="" update={publish}/>
+}
+
+function Picture({item,update}:{item:Extra,update:Update}) {
+  const signature=item.kind==='Signature'
+  const [rules,setRules]=useState(signature?{width:280,height:100,bytes:50000}:{width:300,height:400,bytes:80000})
+  const [file,setFile]=useState<File>()
+  const [result,setResult]=useState<Photo>()
+  const [url,setUrl]=useState('')
+  const [error,setError]=useState('')
+  const [busy,setBusy]=useState(false)
+  const [review,setReview]=useState(false)
+  const job=useRef<AbortController | null>(null)
+  const {id,group:{title}}=item
+  useEffect(()=>()=>job.current?.abort(),[])
+  useEffect(()=>{
+    if(!result) return
+    const link=URL.createObjectURL(result.blob)
+    setUrl(link)
+    return ()=>URL.revokeObjectURL(link)
+  },[result])
+  useEffect(()=>{
+    update(id,{title,source:'JPEG · '+rules.width+' × '+rules.height+' px · maximum '+rules.bytes+' bytes',blob:result?.blob,rows:[
+      {label:'Format, dimensions and size',status:result?'Pass':error?'Fail':'Pending',
+        detail:result?result.blob.size+' bytes · verified JPEG':error?'Check the source and limits.':'Prepare the image.'},
+      {label:'Clarity',status:review && result?'Pass':'Pending',detail:review?'Reviewed by you.':'Check the full image.'}
+    ]})
+  },[id,title,update,result,review,error,rules])
+  function clear(){
+    job.current?.abort()
+    setBusy(false);setError('');setReview(false);setResult(undefined);setUrl('')
+  }
+  async function run(){
+    if(!file) return
+    clear()
+    const controller=new AbortController()
+    job.current=controller
+    setBusy(true)
+    try{
+      const input=await inspect(file)
+      const output=await prepare(input,rules,controller.signal,signature)
+      if(!controller.signal.aborted) setResult(output)
+    }catch(e){
+      if(!controller.signal.aborted) setError(e instanceof Error?e.message:'Try another image.')
+    }finally{if(!controller.signal.aborted) setBusy(false)}
+  }
+  return <>
+    <p>{signature?'Choose your own signature image. White padding preserves its proportions. Check every stroke.':'Choose a JPEG or PNG with matching proportions.'} Replace the example limits with your portal requirements.</p>
+    <div className="inputs">
+      {(['width','height','bytes'] as const).map((key,i)=><label key={key}>{['Width (px)','Height (px)','Maximum bytes'][i]}
+        <input type="number" min="1" value={rules[key]||''} onChange={e=>{clear();setRules({...rules,[key]:+e.target.value})}}/></label>)}
+      <label>Choose image<input type="file" accept="image/jpeg,image/png" onChange={e=>{clear();setFile(e.target.files?.[0])}}/></label>
+    </div>
+    {!validRules(rules) && <p>Use positive integers up to 10 MB, 12 MP and 8,192 px per side.</p>}
+    <button className="action" disabled={!file||busy||!validRules(rules)} onClick={run}>{busy?'Preparing…':'Prepare '+item.kind.toLowerCase()}</button>
+    {error && <p role="alert">{error}</p>}
+    {url && result && <>
+      <img src={url} alt={title+' preview'} style={{display:'block',maxWidth:'100%',margin:'20px auto'}}/>
+      <a href={url} download={item.kind+'.jpg'}>Download JPEG · {result.blob.size} bytes</a>
+      <label className="clarity"><input type="checkbox" checked={review} onChange={e=>setReview(e.target.checked)}/>I checked the complete image for clarity.</label>
+    </>}
+  </>
+}
+
+export function ExtraCard({item,remove,update}:{item:Extra,remove:()=>void,update:Update}){
+  return <article className="extra" aria-labelledby={'doc-'+item.id}>
+    <div style={{display:'flex',justifyContent:'space-between',flexWrap:'wrap'}}><h2 id={'doc-'+item.id}>{item.group.title}</h2>
+      <button aria-describedby={'doc-'+item.id} onClick={remove}>Remove</button></div>
+    {item.kind==='PDF'?<AdditionalPdf item={item} update={update}/>:<Picture item={item} update={update}/>}
+  </article>
+}

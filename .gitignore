@@ -1,0 +1,10 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+private/
+raw-interviews/
+personal-documents/
+public/ocr/
