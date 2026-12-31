@@ -3,7 +3,7 @@ import {Batch} from './Batch'
 import {PhotoEditor} from './PhotoEditor'
 import {center,type Frame} from './framing'
 import { ExtraCard,type Extra } from './ExtraCard'
-import type { Group } from './readiness'
+import type { Group, Review } from './readiness'
 import { useCallback } from 'react'
 import { Profiles } from './Profiles.tsx'
 import type { Profile } from './profiles'
@@ -178,6 +178,12 @@ function App() {
   for(const item of extras) if(!item.selected && !item.group.blob){
     available.push({id:item.id,kind:item.kind,title:item.group.title,rules:item.initial,kb:item.kb})
   }
+  const mainReview:Review|undefined=photo && result?{
+    name:photoName,checked:clear,check:setClear,
+    photo:{original:photo,rules,frame,save:(copy,next)=>{
+      setClear(false);setAutomatic(undefined);setFrame(next);setResult(copy);setError('')
+    }}
+  }:undefined
   const headings = ['Set your photo requirements', 'Choose your photo', good ? 'Your photo meets the rules' : 'Check your photo', 'Review the final copy']
   return <>
     <header><div className="bar"><img width="169" src={logo} alt="FormGuard"/>
@@ -249,7 +255,7 @@ function App() {
               }
             }
           }}/>}
-        <p>Review each prepared file before downloading the package. Change limits in the document tabs or signature card.</p>
+        <p>Choose Review package to preview, adjust and download your files together.</p>
         {photo || busy || error ? <button className="text" onClick={()=>open(false)}>Photo · {busy?'Preparing':error?'Check error':clear?'Reviewed':result?'Review copy':'Continue'}</button>:null}
         {pdfState.busy || pdfState.blob || pdfState.failed ? <button className="text" onClick={()=>open(true)}>PDF · {pdfState.busy?'Preparing':pdfState.failed?'Check error':pdfState.reviewed?'Reviewed':'Review copy'}</button>:null}
         {profile?<p>Required by {profile.name} · {[profile.photo?'Photo':'',profile.pdf?'PDF':''].filter(Boolean).join(' + ')}</p>:<>
@@ -264,9 +270,9 @@ function App() {
         <button className="action" onClick={()=>{setPacking(false);setDashboard(true)}}>Review package</button>
       </section>}
       {dashboard && <Dashboard manage={()=>{setDashboard(false);setPacking(true)}} application={profile?.name} open={open} groups={([
-        {title:'Photo',blob:result?.blob,source:(result?'Final copy':photo?'Original':'No photo')+' · '+(profile?'Saved profile':!custom?'Scholarship example':source?'Screenshot reviewed':edited?'Manual rules':'Editable sample'),
+        {title:'Photo',review:mainReview,blob:result?.blob,source:(result?'Final copy':photo?'Original':'No photo')+' · '+(profile?'Saved profile':!custom?'Scholarship example':source?'Screenshot reviewed':edited?'Manual rules':'Editable sample'),
          rows:photoChecks(result || photo,rules,clear,!!error)},
-        {title:'PDF',blob:pdfState.blob,source:profile?'Saved profile':pdfState.limit===Number(pdfLimit)*1000 && pdfLimit?'Screenshot reviewed':'Check limit against portal',rows:pdfChecks(pdfState)}
+        {title:'PDF',review:pdfState.review,blob:pdfState.blob,source:profile?'Saved profile':pdfState.limit===Number(pdfLimit)*1000 && pdfLimit?'Screenshot reviewed':'Check limit against portal',rows:pdfChecks(pdfState)}
       ] as Group[]).filter(g=>g.title==='PDF'?(profile?.pdf??includePdf):(profile?.photo??includePhoto)).concat(extras.map(item=>item.group))}/>}
       {visited && <div hidden={packing || !!scan || dashboard || !pdf}><PdfPanel initialFile={batchPdf?.file} initialKB={batchPdf?.kb} locked={!!profile} key={revision} confirmed={pdfLimit} update={setPdfState}/></div>}
       {!packing && !pdf && !scan && !dashboard && <><nav aria-label="Photo preparation">{steps.map((name,i)=><button key={name}

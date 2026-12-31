@@ -1,5 +1,5 @@
 import type { PdfState } from './readiness'
-import { useEffect, useRef, useState } from 'react'
+import { useLayoutEffect,useEffect, useRef, useState } from 'react'
 import { FileText, Download } from 'lucide-react'
 
 export function PdfPanel({initialFile,initialKB,embedded=false,locked,confirmed,update}:{initialFile?:File,initialKB?:string,embedded?:boolean,locked:boolean,confirmed:string,update:(state:PdfState)=>void}) {
@@ -9,9 +9,14 @@ export function PdfPanel({initialFile,initialKB,embedded=false,locked,confirmed,
   const [error,setError] = useState('')
   const [busy,setBusy] = useState(false)
   const [reviewed,setReviewed] = useState(false)
-  useEffect(()=>{
-    update({selected:!!file,blob:result?.blob,limit:Number(limit)*1000,size:result?.size,pages:result?.pages,failed:!!error,busy,reviewed})
-  },[file,limit,result,error,busy,reviewed,update])
+  useLayoutEffect(()=>{
+    update({review:file?{
+      name:file.name,checked:reviewed,check:setReviewed,problem:error,
+      pdf:{pages:result?.pages,kb:Number(limit),save:locked?undefined:kb=>{
+        if(String(kb)!==limit){clear();setLimit(String(kb))}
+      }}
+    }:undefined,selected:!!file,blob:result?.blob,limit:Number(limit)*1000,size:result?.size,pages:result?.pages,failed:!!error,busy,reviewed})
+  },[file,limit,result,error,busy,reviewed,update,locked])
   const worker = useRef<Worker | null>(null)
   const timeout = useRef<number | undefined>(undefined)
   useEffect(()=>()=>{window.clearTimeout(timeout.current);worker.current?.terminate();worker.current=null},[])
@@ -73,7 +78,7 @@ export function PdfPanel({initialFile,initialKB,embedded=false,locked,confirmed,
         <p><strong>{result.size===file?.size?'Original fits':'Compressed copy fits'}</strong></p>
         <p>{result.pages} page(s) · {result.size.toLocaleString()} bytes</p>
         <a className="action" href={result.url} download="FormGuard-copy.pdf"><Download/>Download PDF</a>
-        <label className="clarity"><input type="checkbox" checked={reviewed} onChange={e=>setReviewed(e.target.checked)}/>I reviewed every page of the downloaded PDF.</label>
+        <label className="clarity"><input type="checkbox" checked={reviewed} onChange={e=>setReviewed(e.target.checked)}/>I reviewed every page of the PDF.</label>
       </div>}
     </section>
     <aside><FileText size={48}/>{embedded?<h3>Keep every page</h3>:<h2>Keep every page</h2>}

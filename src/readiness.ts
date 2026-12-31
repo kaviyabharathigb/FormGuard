@@ -1,6 +1,13 @@
+import type {Frame} from './framing.ts'
 import { validate, sameShape, type Photo, type Rules } from './rules.ts'
 
-export type PdfState = {selected?:boolean,blob?:Blob,limit:number, size?:number, pages?:number, failed?:boolean, busy?:boolean, reviewed?:boolean}
+export type Review={
+  name:string,checked:boolean,check:(checked:boolean)=>void,problem?:string,
+  pdf?:{pages?:number,kb:number,save?:(kb:number)=>void},
+  signature?:{rules:Rules,save:(rules:Rules)=>void},
+  photo?:{original:Photo,rules:Rules,frame?:Frame,save:(copy:Photo,frame:Frame)=>void}
+}
+export type PdfState = {review?:Review,selected?:boolean,blob?:Blob,limit:number, size?:number, pages?:number, failed?:boolean, busy?:boolean, reviewed?:boolean}
 type Status = 'Pass' | 'Fail' | 'Pending'
 type Check = {label:string,status:Status,detail:string}
 function check(label:string,ok:boolean|undefined,detail:string):Check {
@@ -29,7 +36,7 @@ export function pdfChecks(pdf:PdfState) {
       pdf.failed?'Review the PDF error. Try an unlocked, smaller export.':checked?pdf.pages+' page(s) verified.':pdf.busy?'Checking PDF…':'Choose a PDF for automatic checking.'),
     check('PDF size',checked?pdf.size!<=pdf.limit:undefined,
       (checked?pdf.size+' bytes · ':'')+'Maximum '+pdf.limit+' bytes.'+(checked && pdf.size!>pdf.limit?' Reduce file size.':'')),
-    check('Page review',checked && pdf.reviewed?true:undefined,checked && pdf.reviewed?'Reviewed by you.':'Download the PDF and review every page before confirming.')
+    check('Page review',checked && pdf.reviewed?true:undefined,checked && pdf.reviewed?'Reviewed by you.':'Review every PDF page before confirming.')
   ]
 }
 
@@ -39,7 +46,7 @@ export function summary(rows:Check[]) {
   return {passed,failed,pending:rows.length-passed-failed}
 }
 
-export type Group={blob?:Blob,title:string,source:string,rows:Check[]}
+export type Group={review?:Review,blob?:Blob,title:string,source:string,rows:Check[]}
 export const note='Only the listed checks are covered. Verify your portal requirements before submitting.'
 export function report(groups:Group[],date:Date,application?:string) {
   const {passed,failed,pending}=summary(groups.flatMap(g=>g.rows))

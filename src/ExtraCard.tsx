@@ -1,6 +1,6 @@
 import {PhotoEditor} from './PhotoEditor'
 import {center,type Frame} from './framing'
-import {useCallback,useEffect,useRef,useState} from 'react'
+import {useCallback,useLayoutEffect,useEffect,useRef,useState} from 'react'
 import {PdfPanel} from './PdfPanel'
 import {autoPrepare,inspect,prepare} from './image'
 import {sameShape,validRules,type Rules,type Photo} from './rules'
@@ -12,7 +12,7 @@ type Update=(id:number,group:Group,rules?:Rules,selected?:boolean,kb?:number)=>v
 function AdditionalPdf({item,update}:{item:Extra,update:Update}) {
   const {id,group:{title}}=item
   const publish=useCallback((state:PdfState)=>{
-    update(id,{title,source:'Additional PDF',blob:state.blob,rows:pdfChecks(state)},undefined,state.selected,state.limit/1000)
+    update(id,{title,review:state.review,source:'Additional PDF',blob:state.blob,rows:pdfChecks(state)},undefined,state.selected,state.limit/1000)
   },[id,title,update])
   return <PdfPanel initialFile={item.upload} initialKB={item.kb?.toString()} embedded locked={false} confirmed="" update={publish}/>
 }
@@ -37,13 +37,19 @@ function Picture({item,update}:{item:Extra,update:Update}) {
     setUrl(link)
     return ()=>URL.revokeObjectURL(link)
   },[result])
-  useEffect(()=>{
-    update(id,{title,source:'JPEG · '+rules.width+' × '+rules.height+' px · maximum '+rules.bytes+' bytes',blob:result?.blob,rows:[
+  useLayoutEffect(()=>{
+    update(id,{title,review:file?{
+      name:file.name,checked:review,check:setReview,problem:error,
+      signature:signature?{rules,save:next=>{clear();setRules(next)}}:undefined,
+      photo:!signature && original && result?{original,rules,frame,save:(copy,next)=>{
+        setFrame(next);setReview(false);setResult(copy);setError('')
+      }}:undefined
+    }:undefined,source:'JPEG · '+rules.width+' × '+rules.height+' px · maximum '+rules.bytes+' bytes',blob:result?.blob,rows:[
       {label:'Format, dimensions and size',status:result?'Pass':error?'Fail':'Pending',
         detail:result?result.blob.size+' bytes · verified JPEG':error?'Check the source and limits.':'Prepare the image.'},
       {label:'Clarity',status:review && result?'Pass':'Pending',detail:review?'Reviewed by you.':'Check the full image.'}
     ]},rules,!!file)
-  },[id,title,update,result,review,error,rules,file])
+  },[id,title,update,result,review,error,rules,file,original,frame,signature])
   function clear(){
     setOriginal(undefined);setFrame(undefined)
     job.current?.abort()

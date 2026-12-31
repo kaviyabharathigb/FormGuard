@@ -107,7 +107,7 @@ p{font-size:15px}
 .totals strong{background:#edf3f9;padding:8px 14px;border-radius:10px}
 .totals strong:first-child,.state.Pass{color:var(--pine);background:#e5faf2}
 .totals strong:nth-child(2),.state.Fail{color:#9a321c;background:#fff0ea}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:20px;margin-bottom:22px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:16px;margin:20px 0 22px}
 .cards article{border:1px solid var(--edge);border-radius:16px;padding:20px}
 .cards ul{list-style:none;padding:0}
 .cards li{border-top:1px solid var(--edge);padding:14px 0}
@@ -213,3 +213,21 @@ nav button{padding:0 4px;min-width:48px}
 .batch [role=alert]{overflow-wrap:anywhere;display:block}
 
 .localFile{overflow-wrap:anywhere}
+
+.reviewThumb,.reviewThumb:not(:disabled):hover{width:100%;height:156px;position:relative;padding:10px;border:1px solid var(--edge);background:#eff6fa;color:var(--ink);flex-direction:column;margin-top:12px}
+.reviewThumb img{width:100%;height:100%;object-fit:contain}
+.reviewThumb span{display:flex;align-items:center;gap:5px;position:absolute;right:7px;bottom:7px;padding:6px 10px;background:var(--ink);color:white;border-radius:9px;font-size:13px}
+.reviewActions{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px}
+.reviewActions .text{padding:0 5px;min-height:44px;font-size:14px}
+.reviewFile .clarity{display:flex;justify-content:flex-start;margin:12px 0;min-height:40px}
+.reviewDialog{width:min(94vw,820px);max-height:92dvh;border:1px solid var(--edge);border-radius:18px;padding:18px;color:var(--ink)}
+.reviewDialog::backdrop{background:#10244299}
+.reviewDialog iframe{border:0;width:100%;height:62dvh}
+.reviewFull{overflow:auto;max-height:68dvh;background:#edf3f9}
+.reviewFull img{display:block;max-width:none;margin:auto}
+.reviewDialog form label{display:grid;gap:6px;margin:14px 0}
+.reviewDialog form input{min-width:0;padding:10px;border:1px solid #718299;border-radius:8px}
+
+.reviewThumb svg:not(span svg){width:42px;height:42px}
+.reviewDialog .reviewActions{margin-bottom:12px}
+.reviewActions a{overflow-wrap:anywhere}

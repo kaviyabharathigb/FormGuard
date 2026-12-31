@@ -16,6 +16,12 @@ Review the thumbnails, file types and limits. FormGuard compares image proportio
 
 Matching empty slots fill first. Existing uploads stay in place. New extras inherit the active limits for their type. Check every file before downloading the ZIP in Readiness. Source names appear locally and are excluded from report text and ZIP entry names. Files can still contain metadata.
 
+## Review and download
+
+Open **Readiness** or choose **Review package**. Preview each prepared file and confirm clarity or page review on its card. Choose **Adjust** to crop or pad a photo, edit signature dimensions and size, or change an unlocked PDF limit. A changed copy needs fresh approval. If the browser cannot display PDFs, save the PDF to review it locally.
+
+Save reviewed images individually or download the ZIP after all selected files pass. Your changes carry over to the preparation tabs. Source files stay unchanged.
+
 ## Try it with practice files
 
 1. Generate synthetic files with the commands below. Open **Scan instructions** and select `docs/usability/rules.png`. Check the extracted 300 × 400 pixels and 80 KB against the screenshot.
