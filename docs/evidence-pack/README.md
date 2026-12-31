@@ -221,3 +221,25 @@ Live Chrome verified both modes at 360 and 1366 px. With stronger compression, a
 The session recorded gpt-6.3-astra at low effort. Codex implemented the editor, tested output pixels and verified deployment. The applicant must still check clarity and whether the portal accepts borders.
 
 [Geometry tests](../../test/framing.test.mjs) · [Browser tests](../../test/framing-browser.mjs) · [Release 5690260](https://github.com/kaviyabharathigb/FormGuard/actions/runs/52914645197)
+
+## Day 22
+
+**Goal**
+Make photo correction automatic based on the requirements, with manual adjustments optional.
+
+**Design decision**
+Keep the entire portrait visible. On upload, fit the image inside the confirmed dimensions and fill gaps with white. Let the applicant crop manually when the portal disallows borders. A compliant JPEG stays byte-for-byte identical.
+
+**Implementation**
+Codex connected main and package photo uploads to the same local JPEG encoder. It tries decreasing quality and verifies the format, dimensions and bytes before reporting success. Cancelling a main photo adjustment restores the automatic preview.
+
+**Regression checks**
+All 62 unit tests, 10 Chrome scripts and the production build passed. Checks cover unchanged JPEG bytes, invalid uploads, impossible limits, optional edits, screenshot recovery and ZIP packaging.
+
+**Live verification**
+A synthetic 600 x 800 PNG uploaded on a 390 px viewport produced an 800 x 1200 JPEG at 7821 bytes under an 8000-byte limit. The test opened the editor after automatic correction, cancelled and decoded the download.
+
+**Limits and attribution**
+Strong compression can blur details. The applicant reviews clarity, content and border rules. Portal acceptance is unverified. Exact model and reasoning effort were unconfirmed for Day 22.
+
+[Automatic photo test](../../test/automatic-browser.mjs) ? [Deployment](https://github.com/kaviyabharathigb/FormGuard/actions/runs/52933131612)
