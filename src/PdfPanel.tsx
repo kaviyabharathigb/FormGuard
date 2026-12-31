@@ -1,3 +1,4 @@
+import {PdfPreviewButton} from './PdfViewer'
 import type { PdfState } from './readiness'
 import { useLayoutEffect,useEffect, useRef, useState } from 'react'
 import { FileText, Download } from 'lucide-react'
@@ -77,6 +78,7 @@ export function PdfPanel({initialFile,initialKB,embedded=false,locked,confirmed,
       {result && <div role="status">
         <p><strong>{result.size===file?.size?'Original fits':'Compressed copy fits'}</strong></p>
         <p>{result.pages} page(s) · {result.size.toLocaleString()} bytes</p>
+        <PdfPreviewButton key={result.url} blob={result.blob}/>
         <a className="action" href={result.url} download="FormGuard-copy.pdf"><Download/>Download PDF</a>
         <label className="clarity"><input type="checkbox" checked={reviewed} onChange={e=>setReviewed(e.target.checked)}/>I reviewed every page of the PDF.</label>
       </div>}

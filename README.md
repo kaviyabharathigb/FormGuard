@@ -18,7 +18,7 @@ Matching empty slots fill first. Existing uploads stay in place. New extras inhe
 
 ## Review and download
 
-Open **Readiness** or choose **Review package**. Preview each prepared file and confirm clarity or page review on its card. Choose **Adjust** to crop or pad a photo, edit signature dimensions and size, or change an unlocked PDF limit. A changed copy needs fresh approval. If the browser cannot display PDFs, save the PDF to review it locally.
+Open **Readiness** or choose **Review package**. Preview each prepared file and confirm clarity or page review on its card. Choose **Adjust** to crop or pad a photo, edit signature dimensions and size, or change an unlocked PDF limit. A changed copy needs fresh approval. Use **Preview pages** in PDF or **Preview** in Readiness. Navigate with the arrows and zoom from 50% to 300% relative to the fitted width. **Fit width** resets zoom. PDF.js renders one page at a time on your device. Save a copy for a separate viewer if the canvas is inaccessible or a page cannot render.
 
 Save reviewed images individually or download the ZIP after all selected files pass. Your changes carry over to the preparation tabs. Source files stay unchanged.
 

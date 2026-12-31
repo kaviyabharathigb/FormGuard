@@ -10,3 +10,5 @@ personal-documents/
 public/ocr/
 # Keep participant notes local even when staging documentation.
 /docs/usability/sessions.csv
+
+public/pdfjs/

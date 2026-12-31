@@ -1,3 +1,4 @@
+import {PdfViewer} from './PdfViewer'
 import {useEffect,useRef,useState} from 'react'
 import {Download,FileText,Maximize2,SlidersHorizontal} from 'lucide-react'
 import type {Group} from './readiness'
@@ -69,7 +70,7 @@ export function ReviewFile({group,index}:{group:Group,index:number}){
     <dialog className="reviewDialog" ref={dialog} aria-label={title+' review'}
       onCancel={e=>{if(saving)e.preventDefault()}} onClose={()=>setMode(null)}>
       <div className="reviewActions"><h2>{title}</h2><button disabled={saving} onClick={()=>dialog.current?.close()}>Close</button></div>
-      {mode==='preview' && url && (pdf?<><iframe title={title+' pages'} src={url}/>
+      {mode==='preview' && url && blob && (pdf?<><PdfViewer blob={blob}/>
         <p>If the preview is unavailable, <a download={name} href={url}>save the PDF</a> and inspect it on your device.</p></>:
         <div className="reviewFull"><img src={url} alt={title+' at original output size'}/></div>)}
       {mode==='edit' && photo && <PhotoEditor photo={photo.original} rules={photo.rules} frame={frame}

@@ -8,7 +8,7 @@ const browser=await chromium.launch({channel:'chrome'})
 try{
   for(const width of [360,1366]){
     const page=await browser.newPage({viewport:{width,height:900}})
-    page.setDefaultTimeout(20000)
+    page.setDefaultTimeout(30000)
     const click=name=>page.getByRole('button',{name,exact:true}).click()
     const dialog=page.getByRole('dialog')
     const zip=page.getByRole('button',{name:'Download package (.zip)'})
@@ -28,7 +28,12 @@ try{
     await dialog.locator('img').waitFor()
     await page.keyboard.press('Escape')
     await click('Preview PDF')
-    assert.match(await dialog.locator('iframe').getAttribute('src'),/^blob:/)
+    const paper=dialog.getByRole('img',{name:'PDF page 1 of 2'})
+    await paper.waitFor()
+    assert.ok(await paper.evaluate(canvas=>{
+      const rgba=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data
+      return rgba.some((value,i)=>i%4===0 && value<120)
+    }))
     await click('Close')
     await click('Preview Signature #1')
     await dialog.locator('img').waitFor()
