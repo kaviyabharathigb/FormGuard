@@ -8,6 +8,12 @@ A photo can fit an 80 KB limit and still fail because it has the wrong dimension
 
 ![A sample PNG passes the byte limit but fails the JPEG and pixel checks](docs/evidence-pack/example.png)
 
+## Upload together
+
+Open **Upload together** or **Package**. Select or drop up to one portrait, one signature and one PDF (10 MB each). Check the suggested roles and limits, then choose **Prepare matched files**. FormGuard reads file headers and compares image proportions with the active requirements. It cannot recognize document content. Correct guesses before preparing. Use Scan instructions separately for portal screenshots.
+
+Selected files replace the main photo, main PDF or first signature slot shown on screen. Other files stay in place. Review the signature in Package and use the photo and PDF review shortcuts. Open Readiness to download the ZIP. Add duplicate types separately.
+
 ## Try it with practice files
 
 1. Generate synthetic files with the commands below. Open **Scan instructions** and select `docs/usability/rules.png`. Check the extracted 300 × 400 pixels and 80 KB against the screenshot.

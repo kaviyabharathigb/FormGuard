@@ -73,6 +73,7 @@ try{
     assert.doesNotMatch(report,/secret|private/)
     await click('Package')
     await page.getByLabel('Maximum bytes').fill('20')
+    await page.getByRole('alert').filter({hasText:/meet this limit/}).waitFor({timeout:30000})
     await click('Review package')
     assert.ok(await zip.isDisabled())
     await click('Package')

@@ -1,3 +1,4 @@
+import {Batch} from './Batch'
 import {PhotoEditor} from './PhotoEditor'
 import {center,type Frame} from './framing'
 import { ExtraCard,type Extra } from './ExtraCard'
@@ -53,12 +54,12 @@ function App() {
   const [includePhoto,setIncludePhoto]=useState(true)
   const [includePdf,setIncludePdf]=useState(true)
   const serial=useRef(0)
-  const updateExtra=useCallback((id:number,group:Group)=>{
-    setExtras(list=>list.map(item=>item.id===id?{...item,group}:item))
+  const updateExtra=useCallback((id:number,group:Group,limits?:Rules)=>{
+    setExtras(list=>list.map(item=>item.id===id?{...item,group,initial:limits??item.initial}:item))
   },[])
-  function add(kind:Extra['kind'],initial?:Extra['initial']){
+  function add(kind:Extra['kind'],initial?:Extra['initial'],upload?:File){
     const id=++serial.current
-    setExtras(list=>[...list,{kind,id,initial,group:{title:kind+' #'+id,source:'Additional document',rows:[]}}])
+    setExtras(list=>[...list,{kind,id,initial,upload,group:{title:kind+' #'+id,source:'Additional document',rows:[]}}])
   }
   const [profile,setProfile]=useState<Profile>()
   function activate(p?:Profile) {
@@ -83,6 +84,7 @@ function App() {
   const [source,setSource] = useState(false)
   const [pdfLimit,setPdfLimit] = useState('')
   const [pdf,setPdf] = useState(false)
+  const [batchPdf,setBatchPdf]=useState<{file:File,kb:string}>()
   const [revision,setRevision] = useState(0)
   const [automatic,setAutomatic]=useState<Photo>()
   const [frame,setFrame]=useState<Frame>()
@@ -123,6 +125,7 @@ function App() {
     setPacking(false);setExtras([]);setIncludePhoto(true);setIncludePdf(true);serial.current=0
     setProfile(undefined)
     setPdf(false)
+    setBatchPdf(undefined)
     setVisited(false)
     setDashboard(false)
     setPdfState({limit:500000})
@@ -136,7 +139,7 @@ function App() {
     setTime('')
     go(0)
   }
-  async function processImage(files?: FileList) {
+  async function processImage(files?: FileList | File[]) {
     task.current?.abort()
     const controller = new AbortController()
     task.current = controller
@@ -150,10 +153,10 @@ function App() {
       const original = input ? await inspect(input) : photo
       if (!original || signal.aborted) return
       if(input) {setPhoto(original);decoded=true}
-      const output = frame ? await prepare(original,rules,signal,false,frame)
+      const output = frame && !input ? await prepare(original,rules,signal,false,frame)
         : await autoPrepare(original,rules,signal)
       if (signal.aborted) return
-      setAutomatic(frame ? undefined : output)
+      setAutomatic(frame && !input ? undefined : output)
       setResult(output)
       setStep(3)
       requestAnimationFrame(() => title.current?.focus())
@@ -164,6 +167,8 @@ function App() {
       if (!signal.aborted) setBusy(false)
     }
   }
+  const signature=extras.find(item=>item.kind==='Signature')
+  const signatureRules=signature?.initial??{width:280,height:100,bytes:50000}
   const headings = ['Set your photo requirements', 'Choose your photo', good ? 'Your photo meets the rules' : 'Check your photo', 'Review the final copy']
   return <>
     <header><div className="bar"><img width="169" src={logo} alt="FormGuard"/>
@@ -177,6 +182,7 @@ function App() {
         <button aria-pressed={dashboard} className={dashboard?'action':''} style={{width:'auto'}} onClick={()=>{setPacking(false);setDashboard(true)}}><ListChecks aria-hidden/>Readiness</button>
         <button aria-pressed={packing} className={packing?'action':''} style={{width:'auto'}} onClick={()=>{setPacking(true);setDashboard(false)}}><Package aria-hidden/>Package</button>
         </div>
+        {!packing && !dashboard && <button className="text" onClick={()=>setPacking(true)}><UploadCloud aria-hidden/>Upload together</button>}
         <Profiles current={profile ?? {name:'',photo:true,pdf:true,...rules,pdfKB:pdfState.limit/1000 || 500}} apply={activate}/>
         {!profile && !dashboard && !packing && (pdf || step===0) && <button className="text" onClick={()=>setScan(true)}><ScanLine aria-hidden/>Scan instructions</button>}
       </div>}
@@ -184,6 +190,7 @@ function App() {
       {scan && <Scan initialImage={scan===true?undefined:scan} mode={pdf?'PDF':'Photo'} canAdd={extras.length<6} cancel={()=>setScan(false)} apply={drafts=>{
         for(const {kind,width,height,limit} of drafts){
           if(kind==='PDF'){
+            setBatchPdf(undefined)
             setPdfLimit(limit)
             setPdfState({limit:+limit*1000})
             setRevision(n=>n+1)
@@ -207,7 +214,31 @@ function App() {
       {(packing || extras.length>0) && <section hidden={!packing} className="dashboard pack">
         <div className="eyebrow">ON THIS DEVICE</div>
         <h1>Application package</h1>
-        <p>Prepare the main documents in their tabs. Add extra files here for this session. Each needs a separate review.</p>
+        {packing && <Batch photo={rules} signature={signatureRules} pdfKB={pdfState.limit/1000}
+          allowPhoto={profile?.photo??true} allowPdf={profile?.pdf??true} busy={busy||!!pdfState.busy}
+          signatureTarget={signature?.group.title??(extras.length<6?'New signature':'')}
+          apply={items=>{
+            for(const {file,role} of items){
+              if(role==='Photo'){
+                go(1)
+                setTime(new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}))
+                setIncludePhoto(true)
+                void processImage([file])
+              }else if(role==='PDF'){
+                setIncludePdf(true)
+                setVisited(true)
+                setBatchPdf({file,kb:String(pdfState.limit/1000)})
+                setPdfState({limit:pdfState.limit,busy:true})
+                setRevision(n=>n+1)
+              }else if(signature){
+                setExtras(list=>list.map(item=>item.id===signature.id?
+                  {...item,upload:file,version:(item.version??0)+1,group:{...item.group,blob:undefined,rows:[]}}:item))
+              }else add('Signature',signatureRules,file)
+            }
+          }}/>}
+        <p>Review each prepared file before downloading the package. Change limits in the document tabs or signature card.</p>
+        {photo || busy || error ? <button className="text" onClick={()=>open(false)}>Photo · {busy?'Preparing':error?'Check error':clear?'Reviewed':result?'Review copy':'Continue'}</button>:null}
+        {pdfState.busy || pdfState.blob || pdfState.failed ? <button className="text" onClick={()=>open(true)}>PDF · {pdfState.busy?'Preparing':pdfState.failed?'Check error':pdfState.reviewed?'Reviewed':'Review copy'}</button>:null}
         {profile?<p>Required by {profile.name} · {[profile.photo?'Photo':'',profile.pdf?'PDF':''].filter(Boolean).join(' + ')}</p>:<>
           <label className="clarity"><input type="checkbox" checked={includePhoto} onChange={e=>setIncludePhoto(e.target.checked)}/>Include main photo</label>
           <label className="clarity"><input type="checkbox" checked={includePdf} onChange={e=>setIncludePdf(e.target.checked)}/>Include main PDF</label>
@@ -215,7 +246,7 @@ function App() {
         <div className="addFiles">{(['Signature','Photo','PDF'] as const).map(kind=>
           <button disabled={extras.length>=6} key={kind} onClick={()=>add(kind)}>+ Add {kind.toLowerCase()}</button>)}</div>
         <p>{extras.length} of 6 extra files · Reset or switching profiles clears all files.</p>
-        {extras.map(item=><ExtraCard key={item.id} item={item} update={updateExtra}
+        {extras.map(item=><ExtraCard key={item.id+'-'+(item.version??0)} item={item} update={updateExtra}
           remove={()=>setExtras(list=>list.filter(other=>other.id!==item.id))}/>)}
         <button className="action" onClick={()=>{setPacking(false);setDashboard(true)}}>Review package</button>
       </section>}
@@ -224,7 +255,7 @@ function App() {
          rows:photoChecks(result || photo,rules,clear,!!error)},
         {title:'PDF',blob:pdfState.blob,source:profile?'Saved profile':pdfState.limit===Number(pdfLimit)*1000 && pdfLimit?'Screenshot reviewed':'Check limit against portal',rows:pdfChecks(pdfState)}
       ] as Group[]).filter(g=>g.title==='PDF'?(profile?.pdf??includePdf):(profile?.photo??includePhoto)).concat(extras.map(item=>item.group))}/>}
-      {visited && <div hidden={packing || !!scan || dashboard || !pdf}><PdfPanel locked={!!profile} key={revision} confirmed={pdfLimit} update={setPdfState}/></div>}
+      {visited && <div hidden={packing || !!scan || dashboard || !pdf}><PdfPanel initialFile={batchPdf?.file} initialKB={batchPdf?.kb} locked={!!profile} key={revision} confirmed={pdfLimit} update={setPdfState}/></div>}
       {!packing && !pdf && !scan && !dashboard && <><nav aria-label="Photo preparation">{steps.map((name,i)=><button key={name}
         className={i <= step ? 'reached' : ''} aria-current={step === i ? 'step' : undefined}
         disabled={i >= step} onClick={()=>{ if(i===2){setAutomatic(undefined);setFrame(undefined);setResult(undefined);setClear(false);setStep(2)}else go(i) }}>

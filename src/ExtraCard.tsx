@@ -6,8 +6,8 @@ import {autoPrepare,inspect,prepare} from './image'
 import {sameShape,validRules,type Rules,type Photo} from './rules'
 import {pdfChecks,type PdfState,type Group} from './readiness'
 
-export type Extra={initial?:Rules,id:number,kind:'Signature'|'PDF'|'Photo',group:Group}
-type Update=(id:number,group:Group)=>void
+export type Extra={upload?:File,version?:number,initial?:Rules,id:number,kind:'Signature'|'PDF'|'Photo',group:Group}
+type Update=(id:number,group:Group,rules?:Rules)=>void
 
 function AdditionalPdf({item,update}:{item:Extra,update:Update}) {
   const {id,group:{title}}=item
@@ -22,7 +22,7 @@ function Picture({item,update}:{item:Extra,update:Update}) {
   const [rules,setRules]=useState(item.initial ?? (signature?{width:280,height:100,bytes:50000}:{width:300,height:400,bytes:80000}))
   const [original,setOriginal]=useState<Photo>()
   const [frame,setFrame]=useState<Frame>()
-  const [file,setFile]=useState<File>()
+  const [file,setFile]=useState<File|undefined>(item.upload)
   const [result,setResult]=useState<Photo>()
   const [url,setUrl]=useState('')
   const [error,setError]=useState('')
@@ -42,7 +42,7 @@ function Picture({item,update}:{item:Extra,update:Update}) {
       {label:'Format, dimensions and size',status:result?'Pass':error?'Fail':'Pending',
         detail:result?result.blob.size+' bytes · verified JPEG':error?'Check the source and limits.':'Prepare the image.'},
       {label:'Clarity',status:review && result?'Pass':'Pending',detail:review?'Reviewed by you.':'Check the full image.'}
-    ]})
+    ]},rules)
   },[id,title,update,result,review,error,rules])
   function clear(){
     setOriginal(undefined);setFrame(undefined)

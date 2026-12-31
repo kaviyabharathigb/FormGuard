@@ -199,3 +199,9 @@ nav button{padding:0 4px;min-width:48px}
 .framing input[type=range]{display:block;width:100%;height:38px;accent-color:var(--pine);margin:0}
 .framing .action{width:100%;margin-top:10px}
 .framing .strongCompression{display:flex;gap:10px;align-items:center;min-height:46px}
+
+.batch .drop,.batch .drop:not(:disabled):hover{padding:22px 12px;margin:16px 0}
+.match{overflow-wrap:anywhere;padding:14px;border-radius:12px;background:#eff8f6;margin:10px 0}
+.match label{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0}
+.match select{padding:8px;border-radius:8px;border:1px solid #718299;background:white;min-height:44px}
+.match small{display:block;font-size:14px}

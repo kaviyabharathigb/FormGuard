@@ -2,9 +2,9 @@ import type { PdfState } from './readiness'
 import { useEffect, useRef, useState } from 'react'
 import { FileText, Download } from 'lucide-react'
 
-export function PdfPanel({embedded=false,locked,confirmed,update}:{embedded?:boolean,locked:boolean,confirmed:string,update:(state:PdfState)=>void}) {
-  const [limit,setLimit] = useState(confirmed || '500')
-  const [file,setFile] = useState<File>()
+export function PdfPanel({initialFile,initialKB,embedded=false,locked,confirmed,update}:{initialFile?:File,initialKB?:string,embedded?:boolean,locked:boolean,confirmed:string,update:(state:PdfState)=>void}) {
+  const [limit,setLimit] = useState(initialKB || confirmed || '500')
+  const [file,setFile] = useState<File|undefined>(initialFile)
   const [result,setResult] = useState<{blob:Blob,url:string,size:number,pages:number}>()
   const [error,setError] = useState('')
   const [busy,setBusy] = useState(false)
