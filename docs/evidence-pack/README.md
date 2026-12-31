@@ -8,7 +8,27 @@ FormGuard helps students and job seekers prepare photos, signatures and PDFs aga
 
 The stages below follow the challenge form. Design falls under Plan. Day numbers identify project milestones. Prompts are excerpts from the developer's requests. Only aggregate survey counts and generated examples are included.
 
-Codex assisted with research, planning, code changes, browser checks, debugging, release automation and documentation. The project log does not capture the model IDs or reasoning-effort settings for Days 1-15. Both are recorded as unknown throughout. No model comparisons or effort savings are claimed.
+The Day 16 audit matched 32 context records to 30 distinct turns in one local Codex session. All recorded gpt-6.3-astra with low reasoning effort. Applied settings agreed throughout. Page 6 explains the method and limits.
+
+## Day 16 model audit
+
+From the first Day 1 setup request through the Day 16 audit request, group turn_context records by turn_id. Compare model and effort with the latest preceding thread_settings_applied model and reasoning_effort. All 32 comparisons agreed. Days 5 and 14 each had a repeated context for one turn.
+
+| Milestones | Work including follow-ups | Distinct turns |
+|---|---|---:|
+| 1 | Setup, research and survey | 8 |
+| 2-3 | Planning and design | 3 |
+| 4-10 | Implementation | 7 |
+| 11-12 | Testing and review | 4 |
+| 13-14 | Mobile checks and release | 2 |
+| 15 | Documentation and follow-ups | 5 |
+| 16 | Evidence audit | 1 |
+
+The records establish configured settings. They do not establish why the setting was chosen, whether it was a default, or whether another effort level would improve outcomes. No model switch or cost comparison was observed.
+
+Verification varied by task. OCR edge cases used failing parser tests. Profile conflicts used a second browser write. The release used automated checks and a live navigation check. These outcomes cannot be attributed to the effort setting alone.
+
+For future work, record the task risk, chosen setting and reason before starting. Document any change alongside a reproducible check. Raw session data and identifiers stay private.
 
 ## 1. Understand
 
@@ -16,7 +36,7 @@ Codex assisted with research, planning, code changes, browser checks, debugging,
 
 > Research existing competitors, identify market gaps and document how FormGuard can stand out.
 
-Students and job seekers can hit a file limit after already fixing the dimensions. In the Day 15 Google Forms summary, 9 of 10 who answered the retry question reported retrying. Of 11 submissions, four picked PDF preparation, three resizing and three gathering documents. This small discovery survey cannot establish product impact.
+In the Day 16 Google Forms summary, 11 of 12 who answered the retry question reported retrying. Among 13 submissions, PDF preparation, resizing and finding documents each received four selections. This small discovery survey cannot establish product impact.
 
 Codex compared local checks and package tools. The design pairs a screenshot of one portal rule with explicit confirmation, then checks the resulting files together.
 
@@ -109,3 +129,57 @@ Run 52753013058 passed verification and deployment in 92 seconds. Only successfu
 ## Reproduce the result
 
 Follow the [setup and test instructions](../../README.md). Generate the practice files and run `node test/samples-browser.mjs`. Compare the original and prepared image, review the signature and inspect the archive with `node test/package-browser.mjs`.
+
+## Day 17 · Local OCR extension
+
+> Improve OCR to extract multiple document requirements from one screenshot
+
+The Day 17 request was to extract multiple document requirements from one screenshot. Codex separated labelled rows before parsing numbers. Each checked row applies independently. Editing a field clears that row's confirmation. A signature adds a new Package entry.
+
+The local turn context and applied settings both recorded gpt-6.3-astra with low reasoning effort. The session inherited this configuration. No selection rationale was recorded. The main risk was assigning one document's limit to another, so verification covered both parsing and the applied values.
+
+All 56 unit tests and eight Chrome scripts passed locally. The build passed with existing lucide-react warnings. At 360 px the OCR test read a 300 x 400 photo at 80 KB, a 240 x 90 signature at 40 KB and a PDF at 250 KB. Editing the signature to 42 KB set its package limit to 42,000 bytes. Applying only the PDF on a second scan preserved the signature.
+
+Use one labelled English rule per type. Repeated labels share a draft. Conflicts need manual entry. Rows naming several types together are skipped. Compare each result with the screenshot before applying.
+
+On 30 December 2026, Google Forms still showed 13 submissions on 30 December 2026. Of 12 people answering the retry question, 11 reported retrying. Resizing, PDF preparation and gathering documents each received four selections. These are discovery responses.
+
+[Parser regressions](../../test/extract.test.mjs) · [Chrome checks](../../test/ocr-browser.mjs)
+
+## Day 18
+
+> Prepare real-user testing, collect feedback, improve usability
+
+Google Forms held 13 discovery responses on 30 December 2026. Eleven of 12 respondents reported retries. Seven of 13 last checked file details on their device. Preparing a PDF, resizing and gathering documents received four selections each. The session log had zero participant rows. Completion and ease scores remain unknown.
+
+A project screenshot showed an instruction image in the portrait checker. Its 1100 by 160 dimensions failed the required 300 by 400 check. This is one observed input mix-up. The reason is unconfirmed.
+
+The local preview distinguishes instructions from portraits before selection. When proportions fail, Scan this image for rules opens local OCR on the same file. Cancel returns to the original check. The user still has to review the extracted values.
+
+The volunteer kit includes synthetic documents, a plain-text fallback and a feedback sheet. Three tasks work on the public version. A fourth tests multi-document rules locally. Participants choose whether to return a summary privately. No invitations were sent.
+
+The new mobile regression failed before the change and passed afterward, including cancel, retry and confirmation. All 56 unit tests and eight Chrome scripts passed. The build passed with existing lucide-react warnings. The feedback sheet passed a 320 px check for consent, reply generation and no HTTP requests during entry.
+
+Day 18 turn context and applied settings agree on gpt-6.3-astra with low reasoning effort. The selection reason was unrecorded. Codex checked the survey, prepared the kit and tested the recovery path. Volunteer validation remains pending.
+
+[Recovery regression](../../test/samples-browser.mjs)
+
+## Day 19
+
+> Check the latest Google Form responses, implement feedback, run all tests, deploy the Day 17 and 18 improvements and update the Codex Evidence Pack.
+
+Google Forms still showed 13 discovery responses. Four people picked gathering documents, four picked resizing and four picked PDF preparation. Eleven of twelve who answered the retry question had retried. No volunteer sessions were logged. The effect on completion rates is unknown.
+
+The dashboard now counts ready files separately from individual checks. It points to a failed file first, then an unfinished one. A file counts only when it passes the same checks used to unlock ZIP download. The empty state links to Package.
+
+This release combines Day 17 multi-document OCR, Day 18 screenshot recovery and Day 19 readiness changes. Only checked rules apply. A mistaken upload can be reused for OCR without selecting the file again. The updated study kit is kept locally.
+
+Codex ran 57 unit tests, eight Chrome scripts and a production build. The readiness regression covers empty, pending, failed and completed states. The offline study sheet was checked at 320 px and its seven-file archive was verified separately.
+
+The recorded turn context and applied settings agreed on gpt-6.3-astra with low reasoning effort. No model change was recorded. The main risk was counting a document as ready before review, so the counter reuses the package eligibility check.
+
+GitHub Actions verified and deployed c446138 to Pages. On 31 December 2026, Chrome tests against the public URL passed screenshot recovery, multi-rule OCR, selective approval and ZIP downloads at 360 and 1366 px.
+
+An initial browser run caught duplicated advice in the summary and document card. The detailed suggestion now appears only on the card. The affected test passed on rerun.
+
+[Deployment run](https://github.com/kaviyabharathigb/FormGuard/actions/runs/52776383933) · [Readiness tests](../../test/bundle.test.mjs) · [Package workflow](../../test/package-browser.mjs)
