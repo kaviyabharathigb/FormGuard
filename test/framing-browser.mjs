@@ -1,0 +1,106 @@
+import assert from 'node:assert/strict'
+import {chromium} from '@playwright/test'
+
+const browser=await chromium.launch({channel:'chrome'})
+try{
+  for(const width of [360,1366]){
+    const page=await browser.newPage({viewport:{width,height:900},hasTouch:true})
+    page.setDefaultTimeout(12000)
+    const button=name=>page.getByRole('button',{name,exact:true})
+    const click=name=>button(name).click()
+    const slider=name=>page.getByRole('slider',{name,exact:true})
+    await page.goto(process.env.FORMGUARD_URL || 'http://127.0.0.1:5173/')
+    const png=await page.evaluate(()=>{
+      const c=document.createElement('canvas')
+      c.width=1200;c.height=600
+      const ctx=c.getContext('2d')
+      for(const [x,color] of ['red','green','blue'].entries()){
+        ctx.fillStyle=color;ctx.fillRect(x*400,0,400,600)
+      }
+      return c.toDataURL().split(',')[1]
+    })
+    const file={name:'bands.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')}
+    await click('Confirm 80,000 bytes')
+    await page.locator('input[hidden][type=file]').setInputFiles(file)
+    await click('Crop or pad photo')
+    await page.getByText('Before',{exact:true}).waitFor()
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+    await slider('Zoom').press('ArrowRight')
+    assert.equal(await slider('Zoom').inputValue(),'101')
+    await click('Reset framing')
+    const view=page.locator('.frameWindow')
+    await view.scrollIntoViewIfNeeded()
+    const box=await view.boundingBox()
+    assert.ok(Math.abs(box.width/box.height-0.75)<0.01)
+    await page.mouse.move(box.x+20,box.y+20)
+    await page.mouse.down()
+    await page.mouse.move(box.x+55,box.y+20)
+    await page.mouse.up()
+    assert.ok(+await slider('Horizontal position').inputValue()>0)
+    await slider('Horizontal position').press('End')
+    const verify=async padded=>{
+      await click('Apply and verify JPEG')
+      await page.getByText('Verified copy',{exact:true}).waitFor()
+      assert.equal(await page.getByRole('checkbox').isChecked(),false)
+      await page.getByRole('checkbox').check()
+      const [download]=await Promise.all([page.waitForEvent('download'),page.getByText('Download JPEG',{exact:true}).click()])
+      const chunks=[]
+      for await(const part of await download.createReadStream()) chunks.push(part)
+      const data=Buffer.concat(chunks)
+      assert.ok(data.length<=80000)
+      assert.equal(data.readUInt16BE(0),0xffd8)
+      const pixels=await page.evaluate(async data=>{
+        const img=await createImageBitmap(new Blob([new Uint8Array(data)]))
+        const canvas=document.createElement('canvas')
+        canvas.width=img.width;canvas.height=img.height
+        const ctx=canvas.getContext('2d')
+        ctx.drawImage(img,0,0)
+        const rgb=(x,y)=>Array.from(ctx.getImageData(x,y,1,1).data).slice(0,3)
+        return [img.width,img.height,rgb(150,10),rgb(15,200),rgb(285,200)]
+      },Array.from(data))
+      assert.deepEqual(pixels.slice(0,2),[300,400])
+      if(padded){
+        assert.ok(pixels[2].every(v=>v>245))
+        assert.ok(pixels[3][0]>240 && pixels[4][2]>240)
+      }else assert.ok(pixels[3][0]>240 && pixels[3][2]<10)
+    }
+    if(process.env.CAPTURE21 && width===1366) await page.locator('.framing').screenshot({path:'private/video/crop21.png'})
+    await verify(false)
+    await click('Adjust framing')
+    await click('White padding')
+    await slider('Zoom').press('Home')
+    assert.equal(await slider('Zoom').inputValue(),'25')
+    await click('Reset framing')
+    if(process.env.CAPTURE21 && width===1366) await page.locator('.framing').screenshot({path:'private/video/pad21.png'})
+    await verify(true)
+    await click('Package')
+    await click('+ Add photo')
+    await page.getByLabel('Choose image').setInputFiles(file)
+    await click('Prepare photo')
+    await click('White padding')
+    await click('Apply and verify JPEG')
+    await page.getByLabel(/I checked the complete/).check()
+    await click('Crop or pad photo')
+    await click('Cancel edit')
+    assert.equal(await page.getByLabel(/I checked the complete/).count(),0)
+    await click('Reset')
+    assert.equal(await view.count(),0)
+    await click('Edit rules')
+    await page.locator('#limit').fill('1')
+    await page.locator('select[name=unit]').selectOption('bytes')
+    await click('Save rules')
+    await click('Confirm 1 bytes')
+    await page.locator('input[hidden][type=file]').setInputFiles(file)
+    await click('Crop or pad photo')
+    await click('Apply and verify JPEG')
+    await page.getByRole('alert').filter({hasText:/meet this limit/}).waitFor()
+    assert.equal(await page.getByText('Download JPEG',{exact:true}).count(),0)
+    await page.getByLabel('Try stronger compression if needed').check()
+    await click('Apply and verify JPEG')
+    await page.getByRole('alert').filter({hasText:/simpler photo/}).waitFor()
+    await click('Cancel edit')
+    await button('Replace photo').waitFor()
+    console.log(width,'crop, drag, zoom, pad, JPEG pixels and review reset PASS')
+    await page.close()
+  }
+}finally{await browser.close()}

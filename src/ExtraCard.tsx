@@ -1,7 +1,9 @@
+import {PhotoEditor} from './PhotoEditor'
+import {center,type Frame} from './framing'
 import {useCallback,useEffect,useRef,useState} from 'react'
 import {PdfPanel} from './PdfPanel'
 import {inspect,prepare} from './image'
-import {validRules,type Rules,type Photo} from './rules'
+import {sameShape,validRules,type Rules,type Photo} from './rules'
 import {pdfChecks,type PdfState,type Group} from './readiness'
 
 export type Extra={initial?:Rules,id:number,kind:'Signature'|'PDF'|'Photo',group:Group}
@@ -18,6 +20,8 @@ function AdditionalPdf({item,update}:{item:Extra,update:Update}) {
 function Picture({item,update}:{item:Extra,update:Update}) {
   const signature=item.kind==='Signature'
   const [rules,setRules]=useState(item.initial ?? (signature?{width:280,height:100,bytes:50000}:{width:300,height:400,bytes:80000}))
+  const [original,setOriginal]=useState<Photo>()
+  const [frame,setFrame]=useState<Frame>()
   const [file,setFile]=useState<File>()
   const [result,setResult]=useState<Photo>()
   const [url,setUrl]=useState('')
@@ -41,32 +45,46 @@ function Picture({item,update}:{item:Extra,update:Update}) {
     ]})
   },[id,title,update,result,review,error,rules])
   function clear(){
+    setOriginal(undefined);setFrame(undefined)
     job.current?.abort()
     setBusy(false);setError('');setReview(false);setResult(undefined);setUrl('')
   }
-  async function run(){
+  async function run(edit=false){
     if(!file) return
-    clear()
+    job.current?.abort()
+    setError('');setReview(false);setResult(undefined);setUrl('')
     const controller=new AbortController()
     job.current=controller
     setBusy(true)
     try{
-      const input=await inspect(file)
-      const output=await prepare(input,rules,controller.signal,signature)
+      const input=original??await inspect(file)
+      if(controller.signal.aborted)return
+      if(!signature){
+        setOriginal(input)
+        if(edit || (!frame && !sameShape(input,rules))){
+          setFrame(frame??center)
+          return
+        }
+      }
+      const output=await prepare(input,rules,controller.signal,signature,frame)
       if(!controller.signal.aborted) setResult(output)
     }catch(e){
       if(!controller.signal.aborted) setError(e instanceof Error?e.message:'Try another image.')
     }finally{if(!controller.signal.aborted) setBusy(false)}
   }
   return <>
-    <p>{signature?'Choose your own signature image. White padding preserves its proportions. Check every stroke.':'Choose a JPEG or PNG with matching proportions.'} Replace the example limits with your portal requirements.</p>
+    <p>{signature?'Choose your own signature image. White padding preserves its proportions. Check every stroke.':'Choose a JPEG or PNG. Crop it or add white borders if needed.'} Replace the example limits with your portal requirements.</p>
     <div className="inputs">
       {(['width','height','bytes'] as const).map((key,i)=><label key={key}>{['Width (px)','Height (px)','Maximum bytes'][i]}
         <input type="number" min="1" value={rules[key]||''} onChange={e=>{clear();setRules({...rules,[key]:+e.target.value})}}/></label>)}
       <label>Choose image<input type="file" accept="image/jpeg,image/png" onChange={e=>{clear();setFile(e.target.files?.[0])}}/></label>
     </div>
     {!validRules(rules) && <p>Use positive integers up to 10 MB, 12 MP and 8,192 px per side.</p>}
-    <button className="action" disabled={!file||busy||!validRules(rules)} onClick={run}>{busy?'Preparing…':'Prepare '+item.kind.toLowerCase()}</button>
+    {original && frame && !result ? <PhotoEditor photo={original} frame={frame} change={setFrame}
+      rules={rules} busy={busy} apply={()=>run()} cancel={clear}/> : <>
+      <button className="action" disabled={!file||busy||!validRules(rules)} onClick={()=>run()}>{busy?'Preparing…':'Prepare '+item.kind.toLowerCase()}</button>
+      {!signature && file && <button className="text" disabled={busy||!validRules(rules)} onClick={()=>run(true)}>Crop or pad photo</button>}
+    </>}
     {error && <p role="alert">{error}</p>}
     {url && result && <>
       <img src={url} alt={title+' preview'} style={{display:'block',maxWidth:'100%',margin:'20px auto'}}/>

@@ -1,3 +1,4 @@
+import {placement,type Frame} from './framing.ts'
 import { fitSignature } from './bundle.ts'
 import { matches, sameShape, validRules, validDimensions, MAX_BYTES, type Photo, type Rules } from './rules.ts'
 
@@ -64,11 +65,11 @@ export async function inspect(file: Blob): Promise<Photo> {
   return { blob, width, height }
 }
 
-export async function prepare(photo: Photo, rules: Rules, signal: AbortSignal, signature=false) {
+export async function prepare(photo: Photo, rules: Rules, signal: AbortSignal, signature=false, frame?:Frame) {
   signal.throwIfAborted()
   if (!validRules(rules)) throw Error('Check the output dimensions and file size limit.')
-  if (matches(photo, rules)) return photo
-  if (!signature && !sameShape(photo, rules)) throw Error('Choose a photo with the required proportions to avoid stretching.')
+  if (!frame && matches(photo, rules)) return photo
+  if (!signature && !frame && !sameShape(photo, rules)) throw Error('Choose a photo with the required proportions to avoid stretching.')
   const canvas = document.createElement('canvas')
   canvas.width = rules.width
   canvas.height = rules.height
@@ -81,10 +82,12 @@ export async function prepare(photo: Photo, rules: Rules, signal: AbortSignal, s
   }
   ctx.fillStyle = 'white'
   ctx.fillRect(0, 0, canvas.width, canvas.height)
-  const box = signature ? fitSignature(photo,rules) : {x:0,y:0,width:rules.width,height:rules.height}
-  ctx.drawImage(image,box.x,box.y,box.width,box.height)
-  image.close()
-  for (const quality of [0.95, 0.9, 0.84, 0.75, 0.65, 0.55, 0.45, 0.35]) {
+  const box = signature ? fitSignature(photo,rules) : frame ? placement(photo,rules,frame) : {x:0,y:0,width:rules.width,height:rules.height}
+  try { ctx.drawImage(image,box.x,box.y,box.width,box.height) }
+  finally { image.close() }
+  const qualities=[0.95, 0.9, 0.84, 0.75, 0.65, 0.55, 0.45, 0.35]
+  if (frame?.compact) qualities.push(0.3,0.25,0.2,0.15,0.1,0.08,0.06,0.05,0.04,0.03,0.02,0.01)
+  for (const quality of qualities) {
     signal.throwIfAborted()
     const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/jpeg', quality))
     if (!blob || blob.size > rules.bytes || blob.size > MAX_BYTES) continue
@@ -92,5 +95,6 @@ export async function prepare(photo: Photo, rules: Rules, signal: AbortSignal, s
     signal.throwIfAborted()
     if (matches(result, rules)) return result
   }
-  throw Error('We couldn’t meet this limit. Try a simpler photo or check the rules.')
+  if(frame && !frame.compact) throw Error('We couldn’t meet this limit. Try stronger compression and review clarity closely.')
+  throw Error('We couldn’t meet this limit. Try a simpler photo or check the portal’s size limit. Your original is unchanged.')
 }

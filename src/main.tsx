@@ -1,3 +1,5 @@
+import {PhotoEditor} from './PhotoEditor'
+import {center,type Frame} from './framing'
 import { ExtraCard,type Extra } from './ExtraCard'
 import type { Group } from './readiness'
 import { useCallback } from 'react'
@@ -82,6 +84,7 @@ function App() {
   const [pdfLimit,setPdfLimit] = useState('')
   const [pdf,setPdf] = useState(false)
   const [revision,setRevision] = useState(0)
+  const [frame,setFrame]=useState<Frame>()
   const [step, setStep] = useState(0)
   const [fields, setFields] = useState(initial)
   const [custom, setCustom] = useState(true)
@@ -110,6 +113,7 @@ function App() {
     setResult(undefined)
     setPhoto(undefined)
     setEditing(false)
+    setFrame(undefined)
     setStep(next)
     requestAnimationFrame(() => title.current?.focus())
   }
@@ -142,7 +146,7 @@ function App() {
       const input = files?.[0]
       const original = input ? await inspect(input) : photo
       if (!original || signal.aborted) return
-      const output = input ? undefined : await prepare(original, rules, signal)
+      const output = input ? undefined : await prepare(original, rules, signal,false,frame)
       if (signal.aborted) return
       setPhoto(original)
       setResult(output)
@@ -217,12 +221,12 @@ function App() {
       {visited && <div hidden={packing || !!scan || dashboard || !pdf}><PdfPanel locked={!!profile} key={revision} confirmed={pdfLimit} update={setPdfState}/></div>}
       {!packing && !pdf && !scan && !dashboard && <><nav aria-label="Photo preparation">{steps.map((name,i)=><button key={name}
         className={i <= step ? 'reached' : ''} aria-current={step === i ? 'step' : undefined}
-        disabled={i >= step} onClick={()=>{ if(i===2){setResult(undefined);setClear(false);setStep(2)}else go(i) }}>
+        disabled={i >= step} onClick={()=>{ if(i===2){setFrame(undefined);setResult(undefined);setClear(false);setStep(2)}else go(i) }}>
         <b>{i < step ? <Check/> : i+1}</b>{name}</button>)}</nav>
       <div className="workspace">
         <section>
           <div className="eyebrow">STEP 0{step+1} / 04</div>
-          <h1 tabIndex={-1} ref={title}>{editing ? 'Edit portal rules' : headings[step]}</h1>
+          <h1 tabIndex={-1} ref={title}>{frame && step===2?'Adjust your photo':editing ? 'Edit portal rules' : headings[step]}</h1>
           {step===0 && !editing && <>
             <p>Choose an example or edit the limits to match your portal. {!profile && 'Have a screenshot of the rules? Choose Scan instructions above.'}</p>
             {!profile && <div className="choices" role="radiogroup" aria-label="Choose requirements">
@@ -271,14 +275,20 @@ function App() {
             {!profile && <button className="text" disabled={busy} onClick={()=>setScan(true)}><ScanLine aria-hidden/>Scan instructions</button>}
             <button className="text" onClick={()=>go(0)}><ArrowLeft/>Change requirements</button>
           </>}
-          {step===2 && photo && checks && <>
+          {step===2 && photo && frame && <PhotoEditor photo={photo} rules={rules} frame={frame}
+            change={setFrame} busy={busy} apply={()=>processImage()}
+            cancel={()=>{setFrame(undefined);setError('')}}/>}
+          {step===2 && photo && checks && !frame && <>
             <p>{!checks.size ? bytes(photo.blob.size-rules.bytes)+' over the limit.' : 'Review the measurements below.'} Your original stays unchanged.</p>
             {Object.entries(checks).map(([key,ok],i)=><div key={key} className="row"><span>{['Format','Dimensions','Size'][i]}<small style={{display:'block',fontSize:12,color:'#51627a'}}>{['JPEG',dims(rules),'Max '+bytes(rules.bytes)][i]}</small></span>
               <b>{[checks.format?'JPEG':'PNG',dims(photo),bytes(photo.blob.size)][i]}</b>
               <span className={ok?'pass':'fail'}>{ok?'Pass':'Failed'}</span></div>)}
-            {!sameShape(photo,rules)?<p role="alert">Choose a photo with the required proportions. We won’t stretch or crop it.</p>:
+            {!sameShape(photo,rules)?<p role="alert">The proportions differ. Crop the photo or add white borders to keep the whole image.</p>:
             <>{!checks.format && <p>Transparent areas will become white in the JPEG preview.</p>}
             <button className="action" disabled={busy} onClick={()=>processImage()}>{busy?'Preparing…':good?'Review original':'Prepare a copy'}<ArrowRight/></button></>}
+            <button className={sameShape(photo,rules)?'text':'action'} disabled={busy} onClick={()=>{
+              setError('');setFrame(center);title.current?.focus()
+            }}>Crop or pad photo</button>
             {!profile && !sameShape(photo,rules) && <>
               <p>Did you select a screenshot of the instructions? You can read its limits here without choosing the file again.</p>
               <button className="text" onClick={()=>setScan(photo.blob)}><ScanLine aria-hidden/>Scan this image for rules</button>
@@ -287,9 +297,13 @@ function App() {
           </>}
           {step===3 && photo && result && <>
             <p>All three checks passed. Open a preview to inspect clarity at full size. Portal acceptance is not guaranteed.</p>
+            {frame?.compact && <p>Stronger compression was allowed. Check fine details before confirming.</p>}
             <div className="compare"><Preview photo={photo} name="Original"/><Preview photo={result} name={result===photo?'Unchanged JPEG':'Verified copy'}/></div>
             <label className="clarity"><input type="checkbox" checked={clear} onChange={e=>setClear(e.target.checked)}/>I checked the photo for clarity.</label>
             {clear ? <DownloadCopy photo={result}/> : <button disabled className="action">Download after review</button>}
+            <button className="text" onClick={()=>{
+              setResult(undefined);setClear(false);setFrame(frame??center);setStep(2);title.current?.focus()
+            }}>Adjust framing</button>
             <button className="text" onClick={()=>go(1)}>Choose another photo</button>
           </>}
           <div aria-live="polite">{error && <p role="alert"><CircleAlert/>{error}</p>}</div>

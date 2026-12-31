@@ -23,6 +23,14 @@ To generate a three-row practice screenshot with Vite running, use `$env:SAMPLE1
 
 If you selected portal instructions as your photo and the proportions fail, choose **Scan this image for rules**. Cancelling returns to the photo check.
 
+## Fit a photo to a different shape
+
+Select a JPEG or PNG and choose **Crop or pad photo**. The same editor is available for extra photos in Package.
+
+- **Crop to fit** fills the target without stretching. Drag the After preview or use the position sliders. Zoom from 100% to 400%. Only the visible part is exported.
+- **White padding** retains the complete image. Zoom from 25% to 100% and position it in the available space. Confirm the portal accepts borders.
+- **Apply and verify JPEG** prepares a separate file and checks its dimensions, format and byte size. Inspect the full-size output for clarity. **Adjust framing** clears the previous review. If the normal settings cannot reach the limit, you can opt into stronger compression. It may blur faces or text. If the file is still too large, download stays blocked and the original remains available.
+
 ## Other workflows
 
 - **PDF** checks unlocked files up to 10 MB and tries lossless compression when needed. Interactive forms and detected signatures are excluded from compression. Some PDFs will remain over the limit.
@@ -43,7 +51,7 @@ node test/make-samples.mjs
 npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
 ```
 
-Open [the local app](http://127.0.0.1:5173/). With Vite running, use a second terminal for `npm test` and `npm run build`. Run all eight Chrome scripts in PowerShell with
+Open [the local app](http://127.0.0.1:5173/). With Vite running, use a second terminal for `npm test` and `npm run build`. Run all nine Chrome scripts in PowerShell with
 
 ```powershell
 foreach ($file in Get-ChildItem test/*browser.mjs) {

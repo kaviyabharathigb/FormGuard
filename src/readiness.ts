@@ -15,7 +15,7 @@ export function photoChecks(photo:Photo|undefined,rules:Rules,clear:boolean,fail
     check('Photo processing',failed?false:photo?true:undefined,failed?'Check the photo error and retry with a suitable source or limit.':photo?'Image decoded.':'Choose a JPEG or PNG.'),
     check('JPEG format',tests?.format,photo?(tests?.format?'JPEG':'PNG · Prepare a JPEG copy.'):'JPEG required.'),
     check('Dimensions',tests?.dimensions,photo?photo.width+' × '+photo.height+' px · target '+target+
-      (tests?.dimensions?'':shape?' · Prepare a resized copy.':' · Choose matching proportions.'):'Target '+target),
+      (tests?.dimensions?'':shape?' · Prepare a resized copy.':' · Crop or pad to match the required proportions.'):'Target '+target),
     check('Photo size',tests?.size,(photo?photo.blob.size+' bytes · ':'')+'Maximum '+rules.bytes+' bytes.'+
       (tests?.size===false?' Prepare a smaller copy.':'')),
     check('Clarity',clear && photo?true:undefined,clear && photo?'Reviewed by you.':'Review the final photo and confirm clarity.')
