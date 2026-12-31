@@ -309,3 +309,22 @@ At 360 and 1366 px, two batches of synthetic fixtures with misleading filenames 
 The package holds a main photo, a main PDF and six extras. Colour and ink are heuristics. Real-world accuracy was not measured. Exact model and reasoning effort were unconfirmed for Day 25.
 
 [Detection tests](../../test/detect.test.mjs) and [mixed upload test](../../test/unified-browser.mjs) and [deployment](https://github.com/kaviyabharathigb/FormGuard/actions/runs/52949064790)
+
+## Day 26
+
+**Goal**
+Build one dashboard to preview, adjust and download prepared documents.
+
+**Design**
+Readiness now shares approvals with the preparation tabs. Applicants can adjust photo framing, signature dimensions and size, or an unlocked PDF limit. Edits require a fresh review of that file before ZIP export.
+
+**Implementation**
+Codex connected the cards to the existing processors. An accessibility check caught a PDF label mismatch. Synchronizing state before paint fixed a stale review checkbox.
+
+**Checks**
+68 unit tests, 12 Chrome scripts, the production build and volunteer kit passed. At 360 and 1366 px the live dashboard test edited all three types and matched individual downloads byte for byte against ZIP entries.
+
+**Limits**
+The PDF preview uses the browser viewer. The test checked its local URL, not page rendering. A download is available for manual inspection. Exact model and effort settings for Day 26 were unconfirmed.
+
+[Dashboard test](../../test/dashboard-browser.mjs) and [deployment](https://github.com/kaviyabharathigb/FormGuard/actions/runs/52954961188)
