@@ -26,7 +26,7 @@ export function pdfChecks(pdf:PdfState) {
   const checked=!!pdf.pages && !!pdf.size
   return [
     check('PDF preparation',pdf.failed?false:checked?true:undefined,
-      pdf.failed?'Review the PDF error. Try an unlocked, smaller export.':checked?pdf.pages+' page(s) verified.':pdf.busy?'Checking PDF…':'Choose a PDF and run the check.'),
+      pdf.failed?'Review the PDF error. Try an unlocked, smaller export.':checked?pdf.pages+' page(s) verified.':pdf.busy?'Checking PDF…':'Choose a PDF for automatic checking.'),
     check('PDF size',checked?pdf.size!<=pdf.limit:undefined,
       (checked?pdf.size+' bytes · ':'')+'Maximum '+pdf.limit+' bytes.'+(checked && pdf.size!>pdf.limit?' Reduce file size.':'')),
     check('Page review',checked && pdf.reviewed?true:undefined,checked && pdf.reviewed?'Reviewed by you.':'Download the PDF and review every page before confirming.')

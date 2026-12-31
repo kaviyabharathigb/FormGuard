@@ -12,7 +12,7 @@ A photo can fit an 80 KB limit and still fail because it has the wrong dimension
 
 1. Generate synthetic files with the commands below. Open **Scan instructions** and select `docs/usability/rules.png`. Check the extracted 300 × 400 pixels and 80 KB against the screenshot.
 2. Apply and confirm the rules. Select `photo.png`, wait for automatic correction and check the JPEG for clarity.
-3. Open **Package**, deselect the main PDF and add `signature.png` as a signature. Prepare it and confirm that every stroke is visible.
+3. Open **Package**, deselect the main PDF and add `signature.png` as a signature. Wait for automatic fitting and confirm that every stroke is visible.
 4. Review the seven checks. Download the ZIP and open the two JPEGs and `readiness.txt`.
 
 ## Scan several requirements
@@ -33,7 +33,8 @@ Select a JPEG or PNG. FormGuard keeps compliant JPEGs unchanged. Otherwise it fi
 
 ## Other workflows
 
-- **PDF** checks unlocked files up to 10 MB and tries lossless compression when needed. Interactive forms and detected signatures are excluded from compression. Some PDFs will remain over the limit.
+- **Signature** fits the full image with white padding on upload. Adjust dimensions or the byte limit to regenerate it. Inspect every stroke before approval.
+- **PDF** automatically checks unlocked files up to 10 MB and tries lossless compression when needed. Interactive forms and detected signatures are excluded from compression. Change the maximum KB to check again. Some PDFs will remain over the limit. Review every page before including the file in a package.
 - **Profiles** saves reusable limits and labels in this browser. Choose a non-personal label. Clearing site data removes saved profiles.
 - **Readiness** counts ready files and suggests the next document to check. Failed files take priority over pending ones. Download the report or include it in a package with up to six additional documents.
 

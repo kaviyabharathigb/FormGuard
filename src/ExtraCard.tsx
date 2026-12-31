@@ -49,6 +49,12 @@ function Picture({item,update}:{item:Extra,update:Update}) {
     job.current?.abort()
     setBusy(false);setError('');setReview(false);setResult(undefined);setUrl('')
   }
+  useEffect(()=>{
+    if(!signature || !file || !validRules(rules)) return
+    const timer=window.setTimeout(()=>void run(),300)
+    return ()=>window.clearTimeout(timer)
+  },[signature,file,rules])
+
   async function run(edit=false,upload?:File){
     const source=upload??file
     if(!source) return
@@ -76,7 +82,7 @@ function Picture({item,update}:{item:Extra,update:Update}) {
     }finally{if(!controller.signal.aborted) setBusy(false)}
   }
   return <>
-    <p>{signature?'Choose your own signature image. White padding preserves its proportions. Check every stroke.':'JPEG and PNG photos are fitted automatically. Check clarity and any white borders.'} Replace the example limits with your portal requirements.</p>
+    <p>{signature?'Your signature is fitted automatically with white padding. Adjust the limits below if needed. Check every stroke.':'JPEG and PNG photos are fitted automatically. Check clarity and any white borders.'} Replace the example limits with your portal requirements.</p>
     <div className="inputs">
       {(['width','height','bytes'] as const).map((key,i)=><label key={key}>{['Width (px)','Height (px)','Maximum bytes'][i]}
         <input type="number" min="1" value={rules[key]||''} onChange={e=>{clear();setRules({...rules,[key]:+e.target.value})}}/></label>)}
@@ -85,11 +91,13 @@ function Picture({item,update}:{item:Extra,update:Update}) {
     {!validRules(rules) && <p>Use positive integers up to 10 MB, 12 MP and 8,192 px per side.</p>}
     {original && frame && !result ? <PhotoEditor photo={original} frame={frame} change={setFrame}
       rules={rules} busy={busy} apply={()=>run()} cancel={clear}/> : <>
-      {(signature || !result) && <button className="action" disabled={!file||busy||!validRules(rules)} onClick={()=>run()}>{busy?'Preparing…':'Prepare '+item.kind.toLowerCase()}</button>}
+      {signature && busy && <p role="status">Preparing signature...</p>}
+      {!result && (!signature || error) && <button className="action" disabled={!file||busy||!validRules(rules)} onClick={()=>run()}>{busy?'Preparing…':'Prepare '+item.kind.toLowerCase()}</button>}
       {!signature && file && <button className="text" disabled={busy||!validRules(rules)} onClick={()=>run(true)}>Crop or pad photo</button>}
     </>}
     {error && <p role="alert">{error}</p>}
     {url && result && <>
+      {signature && <p role="status">Signature ready for review. JPEG, {result.width} x {result.height} px.</p>}
       {original && !frame && !sameShape(original,rules) && <p>White padding keeps the full photo visible.</p>}
       <img src={url} alt={title+' preview'} style={{display:'block',maxWidth:'100%',margin:'20px auto'}}/>
       <a href={url} download={item.kind+'.jpg'}>Download JPEG · {result.blob.size} bytes</a>

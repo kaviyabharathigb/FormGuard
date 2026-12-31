@@ -26,9 +26,16 @@ export function PdfPanel({embedded=false,locked,confirmed,update}:{embedded?:boo
     setResult(undefined)
     setError('')
   }
+  const valid=Number.isInteger(+limit) && +limit>=1 && +limit<=10000
+  useEffect(()=>{
+    if(!file || !valid) return
+    const timer=window.setTimeout(run,300)
+    return ()=>window.clearTimeout(timer)
+  },[file,limit])
+
   function run() {
     clear()
-    if (!file) return
+    if (!file || !valid) return
     const job = new Worker(new URL('./pdf.worker.ts',import.meta.url),{type:'module'})
     worker.current = job
     setBusy(true)
@@ -48,8 +55,8 @@ export function PdfPanel({embedded=false,locked,confirmed,update}:{embedded?:boo
     <section>
       <div className="eyebrow">PDF · LOCAL CHECK</div>
       {embedded?<h3>Prepare your PDF</h3>:<h1>Prepare your PDF</h1>}
-      <p>{locked?'Saved profile limit.':confirmed && confirmed===limit?'Screenshot reviewed.':'Check the maximum against your portal.'} 1 KB = 1,000 bytes.</p>
-      <form onSubmit={e=>{e.preventDefault();run()}}>
+      <p>{locked?'Saved profile limit.':confirmed && confirmed===limit?'Screenshot reviewed.':'Check the maximum against your portal.'} 1 KB = 1,000 bytes. We automatically check your PDF and compress it only if needed.</p>
+      <div>
         <div className="inputs" style={{gridTemplateColumns:'1fr',marginBottom:20}}>
           <label>Maximum size (KB)<input type="number" required min="1" max="10000" readOnly={locked} value={limit}
             onChange={e=>{clear();setLimit(e.target.value)}}/></label>
@@ -57,8 +64,10 @@ export function PdfPanel({embedded=false,locked,confirmed,update}:{embedded?:boo
             onChange={e=>{clear();setFile(e.target.files?.[0])}}/></label>
         </div>
         {file && <p>Original · {file.size.toLocaleString()} bytes</p>}
-        <button className="action" disabled={!file || busy}>{busy?'Checking…':'Check and compress'}</button>
-      </form>
+        {busy && <p role="status">Checking PDF and fitting it to the limit...</p>}
+        {!valid && <p>Enter a whole number from 1 to 10,000 KB.</p>}
+        {error && file && valid && <button className="action" onClick={run}>Retry PDF check</button>}
+      </div>
       {error && <p role="alert">{error}</p>}
       {result && <div role="status">
         <p><strong>{result.size===file?.size?'Original fits':'Compressed copy fits'}</strong></p>
