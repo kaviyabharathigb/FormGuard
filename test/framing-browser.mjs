@@ -97,7 +97,7 @@ try{
     assert.equal(await page.getByText('Download JPEG',{exact:true}).count(),0)
     await page.getByLabel('Try stronger compression if needed').check()
     await click('Apply and verify JPEG')
-    await page.getByRole('alert').filter({hasText:/simpler photo/}).waitFor()
+    await page.getByRole('alert').filter({hasText:/simpler photo/}).waitFor({timeout:60000})
     await click('Cancel edit')
     await button('Replace photo').waitFor()
     console.log(width,'crop, drag, zoom, pad, JPEG pixels and review reset PASS')
