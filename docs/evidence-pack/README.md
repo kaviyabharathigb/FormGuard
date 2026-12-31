@@ -328,3 +328,22 @@ Codex connected the cards to the existing processors. An accessibility check cau
 The PDF preview uses the browser viewer. The test checked its local URL, not page rendering. A download is available for manual inspection. Exact model and effort settings for Day 26 were unconfirmed.
 
 [Dashboard test](../../test/dashboard-browser.mjs) and [deployment](https://github.com/kaviyabharathigb/FormGuard/actions/runs/52954961188)
+
+## Day 27
+
+**Goal**
+Replace the browser-dependent preview with page controls and verify actual rendering on mobile and desktop layouts.
+
+**Implementation**
+Codex integrated PDF.js with a local worker and bundled resources. PDF and Readiness share one viewer. Page changes cancel stale work. The canvas is capped at eight megapixels.
+
+**Checks**
+68 unit tests, 13 Chrome scripts, the production build and volunteer kit passed. The dashboard test now checks for ink on the rendered practice page.
+
+**Live verification**
+At 360 px with touch emulation and 1366 px on desktop, the test sampled text, white paper and distinct page colours. It checked navigation, 75%, 100% and 125% zoom, fit width and unchanged download bytes.
+
+**Limits**
+This was Chrome emulation, not a physical phone test. The canvas has no selectable text. Download the PDF for an accessible reader. Exact model and reasoning effort were unconfirmed for Day 27.
+
+[Rendering test](../../test/pdf-viewer-browser.mjs) and [deployment](https://github.com/kaviyabharathigb/FormGuard/actions/runs/52964553945)
