@@ -98,7 +98,7 @@ The save helper now selects only approved fields. PDF headings and file-card lab
 
 Codex converted the application workflow into a synthetic demo, setup instructions and a reproducible walkthrough. The developer requested a public evidence pack. Only aggregate findings and generated examples appear here.
 
-The demo checks an 80 KB limit, prepares a photo and signature, and reaches seven passed checks. Opening the downloaded ZIP confirmed two JPEG files and readiness.txt. No volunteer outcome is claimed.
+The Day 15 demo checks an 80 KB limit, prepares a photo and signature, and reaches seven passed checks. Opening the downloaded ZIP confirmed two JPEG files and readiness.txt. No volunteer outcome is claimed.
 
 [Run instructions](https://github.com/kaviyabharathigb/FormGuard/blob/main/README.md) · [Fixture generator](https://github.com/kaviyabharathigb/FormGuard/blob/main/test/make-samples.mjs)
 
@@ -183,3 +183,41 @@ GitHub Actions verified and deployed c446138 to Pages. On 31 December 2026, Chro
 An initial browser run caught duplicated advice in the summary and document card. The detailed suggestion now appears only on the card. The affected test passed on rerun.
 
 [Deployment run](https://github.com/kaviyabharathigb/FormGuard/actions/runs/52776383933) · [Readiness tests](../../test/bundle.test.mjs) · [Package workflow](../../test/package-browser.mjs)
+
+## Day 20
+
+> Evaluate the project against all judging criteria, refresh the demo video, check Google Form responses and finalize the Evidence Pack and challenge submission.
+
+### Live walkthrough
+
+On 31 December 2026, a synthetic test on the public site treated a misplaced screenshot as instructions. OCR read the photo, signature and PDF limits. The demonstration explicitly confirmed each draft.
+
+### Verified result
+
+The dashboard moved from one to three ready files. The ZIP contained two JPEGs, a byte-identical two-page PDF and readiness.txt. The report showed 10 passed, 0 failed and 0 pending. The test simulated review confirmations.
+
+### Where preparation stops
+
+At Day 20, JPEG and PNG photos had to match the target proportions. Day 21 adds framing. A 1100 x 160 screenshot cannot become an 800 x 1200 portrait by proportional resizing. A separate 7723-byte JPEG at 800 x 1200 passed all three live checks under an 8000-byte limit. Compression may miss very small targets.
+
+### Evidence boundaries
+
+The survey remained at 13 responses on 31 December. Eleven of 12 reported retries. No volunteer sessions were logged. The demo verifies behavior with synthetic inputs. It cannot establish time savings or acceptance by real portals.
+
+### Codex use
+
+The Day 20 configuration was gpt-6.3-astra with low effort, confirmed against the applied settings. Codex checked public release c446138, compared the PDF bytes, inspected the archive and reviewed the five criteria. No model comparison was performed.
+
+## Day 21
+
+> Implement interactive cropping, zoom, repositioning, optional padding and before/after previews.
+
+The project owner asked why a user needed a correctly shaped photo before using a repair tool. The editor now offers crop or white padding on main and extra photos. Drag, zoom and keyboard controls adjust the frame. Users decide what stays visible and review the encoded result.
+
+The preview and JPEG encoder share one geometry calculation. Chrome tests verified the downloaded pixels, dimensions, size and review reset at 360 and 1366 px. An impossible one-byte target blocked download. All 62 unit tests, nine Chrome scripts and the build passed.
+
+Live Chrome verified both modes at 360 and 1366 px. With stronger compression, a synthetic 600 x 800 PNG became an 800 x 1200 JPEG under 8000 bytes in both modes. Crop used 7788 bytes and padding used 7821. The first CI run timed out on the one-byte check. Allowing 60 seconds for that assertion resolved it.
+
+The session recorded gpt-6.3-astra at low effort. Codex implemented the editor, tested output pixels and verified deployment. The applicant must still check clarity and whether the portal accepts borders.
+
+[Geometry tests](../../test/framing.test.mjs) · [Browser tests](../../test/framing-browser.mjs) · [Release 5690260](https://github.com/kaviyabharathigb/FormGuard/actions/runs/52914645197)
