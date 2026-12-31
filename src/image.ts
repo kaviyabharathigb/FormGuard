@@ -1,4 +1,4 @@
-import {placement,type Frame} from './framing.ts'
+import {center,placement,type Frame} from './framing.ts'
 import { fitSignature } from './bundle.ts'
 import { matches, sameShape, validRules, validDimensions, MAX_BYTES, type Photo, type Rules } from './rules.ts'
 
@@ -63,6 +63,12 @@ export async function inspect(file: Blob): Promise<Photo> {
   bitmap.close()
   checkDimensions(width, height)
   return { blob, width, height }
+}
+
+export function autoPrepare(photo:Photo,rules:Rules,signal:AbortSignal) {
+  if(matches(photo,rules)) return Promise.resolve(photo)
+  // Preserve all source pixels in the frame. Only a manual edit can crop.
+  return prepare(photo,rules,signal,false,{...center,mode:'pad',compact:true})
 }
 
 export async function prepare(photo: Photo, rules: Rules, signal: AbortSignal, signature=false, frame?:Frame) {

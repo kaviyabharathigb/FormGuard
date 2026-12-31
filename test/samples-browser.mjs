@@ -35,7 +35,7 @@ try{
   await tap('Apply reviewed rules')
   await tap('Confirm 80,000 bytes')
   await page.locator('input[type=file]').setInputFiles(dir+'photo.png')
-  await tap('Prepare a copy')
+  await page.getByText('Verified copy',{exact:true}).waitFor()
   await page.getByRole('checkbox').check()
   await tap('Package')
   await page.getByLabel('Include main PDF').uncheck()

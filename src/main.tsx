@@ -15,7 +15,7 @@ import { FileText, Package, ListChecks, ScanLine, ArrowRight, ArrowLeft, RotateC
 import logo from '../docs/brand/logo.svg'
 import art from './art.svg'
 import { matches, positive, MAX_BYTES, MAX_EDGE, validDimensions, sameShape, validate, type Photo, type Rules } from './rules.ts'
-import { inspect, prepare } from './image'
+import { autoPrepare, inspect, prepare } from './image'
 import './style.css'
 
 const bytes = (v: number) => v.toLocaleString('en-US') + ' bytes'
@@ -84,6 +84,7 @@ function App() {
   const [pdfLimit,setPdfLimit] = useState('')
   const [pdf,setPdf] = useState(false)
   const [revision,setRevision] = useState(0)
+  const [automatic,setAutomatic]=useState<Photo>()
   const [frame,setFrame]=useState<Frame>()
   const [step, setStep] = useState(0)
   const [fields, setFields] = useState(initial)
@@ -107,6 +108,7 @@ function App() {
   useEffect(() => () => task.current?.abort(), [])
   function go(next: number) {
     task.current?.abort()
+    setAutomatic(undefined)
     setBusy(false)
     setClear(false)
     setError('')
@@ -141,18 +143,22 @@ function App() {
     const { signal } = controller
     setBusy(true)
     setError('')
+    let decoded=false
     try {
       if (files && (files.length !== 1 || !files[0])) throw Error('Choose one photo at a time.')
       const input = files?.[0]
       const original = input ? await inspect(input) : photo
       if (!original || signal.aborted) return
-      const output = input ? undefined : await prepare(original, rules, signal,false,frame)
+      if(input) {setPhoto(original);decoded=true}
+      const output = frame ? await prepare(original,rules,signal,false,frame)
+        : await autoPrepare(original,rules,signal)
       if (signal.aborted) return
-      setPhoto(original)
+      setAutomatic(frame ? undefined : output)
       setResult(output)
-      setStep(output ? 3 : 2)
+      setStep(3)
       requestAnimationFrame(() => title.current?.focus())
     } catch (err) {
+      if (!signal.aborted && decoded) setStep(2)
       if (!signal.aborted) setError(err instanceof Error ? err.message : 'Could not read this photo.')
     } finally {
       if (!signal.aborted) setBusy(false)
@@ -221,7 +227,7 @@ function App() {
       {visited && <div hidden={packing || !!scan || dashboard || !pdf}><PdfPanel locked={!!profile} key={revision} confirmed={pdfLimit} update={setPdfState}/></div>}
       {!packing && !pdf && !scan && !dashboard && <><nav aria-label="Photo preparation">{steps.map((name,i)=><button key={name}
         className={i <= step ? 'reached' : ''} aria-current={step === i ? 'step' : undefined}
-        disabled={i >= step} onClick={()=>{ if(i===2){setFrame(undefined);setResult(undefined);setClear(false);setStep(2)}else go(i) }}>
+        disabled={i >= step} onClick={()=>{ if(i===2){setAutomatic(undefined);setFrame(undefined);setResult(undefined);setClear(false);setStep(2)}else go(i) }}>
         <b>{i < step ? <Check/> : i+1}</b>{name}</button>)}</nav>
       <div className="workspace">
         <section>
@@ -265,7 +271,7 @@ function App() {
             <div className="actions"><button className="action">Save rules</button><button type="button" onClick={()=>go(0)}>Cancel</button></div>
           </form>}
           {step===1 && <>
-            <p>Select your portrait here. {!profile && 'For a screenshot of the rules, use Scan instructions.'} Use a JPEG or PNG up to 10 MB and 12 megapixels, with at most 8,192 pixels per side.</p>
+            <p>Choose your portrait. We automatically fit it to your rules and keep the full image with white padding if needed. {!profile && 'For a screenshot of the rules, use Scan instructions.'} Use a JPEG or PNG up to 10 MB and 12 megapixels, with at most 8,192 pixels per side.</p>
             <input hidden ref={picker} type="file" accept="image/jpeg,image/png" onChange={e=>{
               if(e.target.files?.length) void processImage(e.target.files)
               e.target.value=''
@@ -277,7 +283,7 @@ function App() {
           </>}
           {step===2 && photo && frame && <PhotoEditor photo={photo} rules={rules} frame={frame}
             change={setFrame} busy={busy} apply={()=>processImage()}
-            cancel={()=>{setFrame(undefined);setError('')}}/>}
+            cancel={()=>{setFrame(undefined);setError('');if(automatic){setResult(automatic);setStep(3)}}}/>}
           {step===2 && photo && checks && !frame && <>
             <p>{!checks.size ? bytes(photo.blob.size-rules.bytes)+' over the limit.' : 'Review the measurements below.'} Your original stays unchanged.</p>
             {Object.entries(checks).map(([key,ok],i)=><div key={key} className="row"><span>{['Format','Dimensions','Size'][i]}<small style={{display:'block',fontSize:12,color:'#51627a'}}>{['JPEG',dims(rules),'Max '+bytes(rules.bytes)][i]}</small></span>
@@ -296,13 +302,18 @@ function App() {
             <button className="text" onClick={()=>go(1)}>Replace photo</button>
           </>}
           {step===3 && photo && result && <>
+            {automatic && <p role="status">{result===photo?'Your JPEG already fits. No changes made.':'Automatically prepared a JPEG to fit your rules. Strong compression can soften details.'}</p>}
+            {automatic && !sameShape(photo,rules) && <>
+              <p>White padding keeps your whole photo visible. If borders are forbidden, choose Adjust framing and Crop to fit.</p>
+              {!profile && <button className="text" onClick={()=>setScan(photo.blob)}>Scan this image for rules</button>}
+            </>}
             <p>All three checks passed. Open a preview to inspect clarity at full size. Portal acceptance is not guaranteed.</p>
             {frame?.compact && <p>Stronger compression was allowed. Check fine details before confirming.</p>}
             <div className="compare"><Preview photo={photo} name="Original"/><Preview photo={result} name={result===photo?'Unchanged JPEG':'Verified copy'}/></div>
             <label className="clarity"><input type="checkbox" checked={clear} onChange={e=>setClear(e.target.checked)}/>I checked the photo for clarity.</label>
             {clear ? <DownloadCopy photo={result}/> : <button disabled className="action">Download after review</button>}
             <button className="text" onClick={()=>{
-              setResult(undefined);setClear(false);setFrame(frame??center);setStep(2);title.current?.focus()
+              setResult(undefined);setClear(false);setFrame(frame??{...center,mode:'pad'});setStep(2);title.current?.focus()
             }}>Adjust framing</button>
             <button className="text" onClick={()=>go(1)}>Choose another photo</button>
           </>}

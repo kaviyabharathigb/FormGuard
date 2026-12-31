@@ -2,7 +2,7 @@ import {PhotoEditor} from './PhotoEditor'
 import {center,type Frame} from './framing'
 import {useCallback,useEffect,useRef,useState} from 'react'
 import {PdfPanel} from './PdfPanel'
-import {inspect,prepare} from './image'
+import {autoPrepare,inspect,prepare} from './image'
 import {sameShape,validRules,type Rules,type Photo} from './rules'
 import {pdfChecks,type PdfState,type Group} from './readiness'
 
@@ -49,44 +49,48 @@ function Picture({item,update}:{item:Extra,update:Update}) {
     job.current?.abort()
     setBusy(false);setError('');setReview(false);setResult(undefined);setUrl('')
   }
-  async function run(edit=false){
-    if(!file) return
+  async function run(edit=false,upload?:File){
+    const source=upload??file
+    if(!source) return
     job.current?.abort()
     setError('');setReview(false);setResult(undefined);setUrl('')
     const controller=new AbortController()
     job.current=controller
     setBusy(true)
     try{
-      const input=original??await inspect(file)
+      const input=upload?await inspect(upload):original??await inspect(source)
       if(controller.signal.aborted)return
       if(!signature){
         setOriginal(input)
-        if(edit || (!frame && !sameShape(input,rules))){
-          setFrame(frame??center)
+        if(edit){
+          setFrame(frame??{...center,mode:'pad'})
           return
         }
       }
-      const output=await prepare(input,rules,controller.signal,signature,frame)
+      const output=signature || (frame && !upload)
+        ? await prepare(input,rules,controller.signal,signature,frame)
+        : await autoPrepare(input,rules,controller.signal)
       if(!controller.signal.aborted) setResult(output)
     }catch(e){
       if(!controller.signal.aborted) setError(e instanceof Error?e.message:'Try another image.')
     }finally{if(!controller.signal.aborted) setBusy(false)}
   }
   return <>
-    <p>{signature?'Choose your own signature image. White padding preserves its proportions. Check every stroke.':'Choose a JPEG or PNG. Crop it or add white borders if needed.'} Replace the example limits with your portal requirements.</p>
+    <p>{signature?'Choose your own signature image. White padding preserves its proportions. Check every stroke.':'JPEG and PNG photos are fitted automatically. Check clarity and any white borders.'} Replace the example limits with your portal requirements.</p>
     <div className="inputs">
       {(['width','height','bytes'] as const).map((key,i)=><label key={key}>{['Width (px)','Height (px)','Maximum bytes'][i]}
         <input type="number" min="1" value={rules[key]||''} onChange={e=>{clear();setRules({...rules,[key]:+e.target.value})}}/></label>)}
-      <label>Choose image<input type="file" accept="image/jpeg,image/png" onChange={e=>{clear();setFile(e.target.files?.[0])}}/></label>
+      <label>Choose image<input type="file" accept="image/jpeg,image/png" onChange={e=>{clear();const selected=e.target.files?.[0];setFile(selected);if(selected && !signature && validRules(rules)) void run(false,selected)}}/></label>
     </div>
     {!validRules(rules) && <p>Use positive integers up to 10 MB, 12 MP and 8,192 px per side.</p>}
     {original && frame && !result ? <PhotoEditor photo={original} frame={frame} change={setFrame}
       rules={rules} busy={busy} apply={()=>run()} cancel={clear}/> : <>
-      <button className="action" disabled={!file||busy||!validRules(rules)} onClick={()=>run()}>{busy?'Preparing…':'Prepare '+item.kind.toLowerCase()}</button>
+      {(signature || !result) && <button className="action" disabled={!file||busy||!validRules(rules)} onClick={()=>run()}>{busy?'Preparing…':'Prepare '+item.kind.toLowerCase()}</button>}
       {!signature && file && <button className="text" disabled={busy||!validRules(rules)} onClick={()=>run(true)}>Crop or pad photo</button>}
     </>}
     {error && <p role="alert">{error}</p>}
     {url && result && <>
+      {original && !frame && !sameShape(original,rules) && <p>White padding keeps the full photo visible.</p>}
       <img src={url} alt={title+' preview'} style={{display:'block',maxWidth:'100%',margin:'20px auto'}}/>
       <a href={url} download={item.kind+'.jpg'}>Download JPEG · {result.blob.size} bytes</a>
       <label className="clarity"><input type="checkbox" checked={review} onChange={e=>setReview(e.target.checked)}/>I checked the complete image for clarity.</label>

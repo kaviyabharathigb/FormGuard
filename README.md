@@ -11,7 +11,7 @@ A photo can fit an 80 KB limit and still fail because it has the wrong dimension
 ## Try it with practice files
 
 1. Generate synthetic files with the commands below. Open **Scan instructions** and select `docs/usability/rules.png`. Check the extracted 300 × 400 pixels and 80 KB against the screenshot.
-2. Apply and confirm the rules. Select `photo.png`, choose **Prepare a copy** and check the JPEG for clarity.
+2. Apply and confirm the rules. Select `photo.png`, wait for automatic correction and check the JPEG for clarity.
 3. Open **Package**, deselect the main PDF and add `signature.png` as a signature. Prepare it and confirm that every stroke is visible.
 4. Review the seven checks. Download the ZIP and open the two JPEGs and `readiness.txt`.
 
@@ -25,11 +25,11 @@ If you selected portal instructions as your photo and the proportions fail, choo
 
 ## Fit a photo to a different shape
 
-Select a JPEG or PNG and choose **Crop or pad photo**. The same editor is available for extra photos in Package.
+Select a JPEG or PNG. FormGuard keeps compliant JPEGs unchanged. Otherwise it fits the full image, adds white padding when needed and tries progressively stronger compression until a verified JPEG fits. Check clarity and portal border rules. Choose **Adjust framing** for manual changes. The same editor is available for extra photos in Package.
 
 - **Crop to fit** fills the target without stretching. Drag the After preview or use the position sliders. Zoom from 100% to 400%. Only the visible part is exported.
 - **White padding** retains the complete image. Zoom from 25% to 100% and position it in the available space. Confirm the portal accepts borders.
-- **Apply and verify JPEG** prepares a separate file and checks its dimensions, format and byte size. Inspect the full-size output for clarity. **Adjust framing** clears the previous review. If the normal settings cannot reach the limit, you can opt into stronger compression. It may blur faces or text. If the file is still too large, download stays blocked and the original remains available.
+- **Apply and verify JPEG** prepares a separate file and checks its dimensions, format and byte size. Inspect the full-size output for clarity. **Adjust framing** clears the previous review. In manual mode, if the normal settings cannot reach the limit, you can opt into stronger compression. It may blur faces or text. If the file is still too large, download stays blocked and the original remains available.
 
 ## Other workflows
 
