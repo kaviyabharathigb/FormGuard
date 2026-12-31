@@ -265,3 +265,25 @@ Chrome at 360 and 1366 px verified a synthetic signature at 280 x 100 px and a b
 Some PDFs cannot shrink enough. Detected forms and signed PDFs are excluded from compression. Users check every page and signature stroke. Exact model and effort settings for Day 23 were unconfirmed.
 
 [Package test](../../test/package-browser.mjs) ? [PDF test](../../test/browser.mjs) ? [Deployment](https://github.com/kaviyabharathigb/FormGuard/actions/runs/52943912741)
+
+## Day 24
+
+**Goal**
+Build a unified upload flow that automatically detects and prepares photos, signatures and PDFs based on the requirements.
+
+**Design decision**
+One selection can fill the main photo, first signature and main PDF. Show the suggested matches, replacement targets and limits together. Require one confirmation before processing because an incorrect guess could replace an existing document.
+
+**Implementation**
+Codex connected the batch picker to the existing local processors and readiness checks. PDF headers identify candidates before structural checks. Decoded image proportions are compared with the active dimensions. Unknown roles require a choice.
+
+**Regression checks**
+65 unit tests, 11 browser scripts, the build and volunteer kit passed. Duplicate roles block preparation. A browser test exposed a 57 px layout jump. Matching the upload button padding across hover states fixed it. A regression test now checks its height.
+
+**Live verification**
+At 360 and 1366 px, deliberately misleading filenames still produced a ZIP with a 300 x 400 JPEG photo, a 280 x 100 JPEG signature, the byte-identical practice PDF and a readiness report.
+
+**Limits and attribution**
+Image proportions cannot establish identity or content. Review matches and output clarity. Add duplicate types separately. Exact model and reasoning effort were unconfirmed for Day 24.
+
+[Detection tests](../../test/detect.test.mjs) and [mixed upload test](../../test/unified-browser.mjs) and [deployment](https://github.com/kaviyabharathigb/FormGuard/actions/runs/52946114619)
