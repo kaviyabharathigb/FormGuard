@@ -6,15 +6,15 @@ import {autoPrepare,inspect,prepare} from './image'
 import {sameShape,validRules,type Rules,type Photo} from './rules'
 import {pdfChecks,type PdfState,type Group} from './readiness'
 
-export type Extra={upload?:File,version?:number,initial?:Rules,id:number,kind:'Signature'|'PDF'|'Photo',group:Group}
-type Update=(id:number,group:Group,rules?:Rules)=>void
+export type Extra={selected?:boolean,kb?:number,upload?:File,version?:number,initial?:Rules,id:number,kind:'Signature'|'PDF'|'Photo',group:Group}
+type Update=(id:number,group:Group,rules?:Rules,selected?:boolean,kb?:number)=>void
 
 function AdditionalPdf({item,update}:{item:Extra,update:Update}) {
   const {id,group:{title}}=item
   const publish=useCallback((state:PdfState)=>{
-    update(id,{title,source:'Additional PDF',blob:state.blob,rows:pdfChecks(state)})
+    update(id,{title,source:'Additional PDF',blob:state.blob,rows:pdfChecks(state)},undefined,state.selected,state.limit/1000)
   },[id,title,update])
-  return <PdfPanel embedded locked={false} confirmed="" update={publish}/>
+  return <PdfPanel initialFile={item.upload} initialKB={item.kb?.toString()} embedded locked={false} confirmed="" update={publish}/>
 }
 
 function Picture({item,update}:{item:Extra,update:Update}) {
@@ -42,21 +42,21 @@ function Picture({item,update}:{item:Extra,update:Update}) {
       {label:'Format, dimensions and size',status:result?'Pass':error?'Fail':'Pending',
         detail:result?result.blob.size+' bytes · verified JPEG':error?'Check the source and limits.':'Prepare the image.'},
       {label:'Clarity',status:review && result?'Pass':'Pending',detail:review?'Reviewed by you.':'Check the full image.'}
-    ]},rules)
-  },[id,title,update,result,review,error,rules])
+    ]},rules,!!file)
+  },[id,title,update,result,review,error,rules,file])
   function clear(){
     setOriginal(undefined);setFrame(undefined)
     job.current?.abort()
     setBusy(false);setError('');setReview(false);setResult(undefined);setUrl('')
   }
   useEffect(()=>{
-    if(!signature || !file || !validRules(rules)) return
+    if(!file || !validRules(rules)) return
     const timer=window.setTimeout(()=>void run(),300)
     return ()=>window.clearTimeout(timer)
   },[signature,file,rules])
 
-  async function run(edit=false,upload?:File){
-    const source=upload??file
+  async function run(edit=false){
+    const source=file
     if(!source) return
     job.current?.abort()
     setError('');setReview(false);setResult(undefined);setUrl('')
@@ -64,7 +64,7 @@ function Picture({item,update}:{item:Extra,update:Update}) {
     job.current=controller
     setBusy(true)
     try{
-      const input=upload?await inspect(upload):original??await inspect(source)
+      const input=original??await inspect(source)
       if(controller.signal.aborted)return
       if(!signature){
         setOriginal(input)
@@ -73,7 +73,7 @@ function Picture({item,update}:{item:Extra,update:Update}) {
           return
         }
       }
-      const output=signature || (frame && !upload)
+      const output=signature || frame
         ? await prepare(input,rules,controller.signal,signature,frame)
         : await autoPrepare(input,rules,controller.signal)
       if(!controller.signal.aborted) setResult(output)
@@ -86,8 +86,9 @@ function Picture({item,update}:{item:Extra,update:Update}) {
     <div className="inputs">
       {(['width','height','bytes'] as const).map((key,i)=><label key={key}>{['Width (px)','Height (px)','Maximum bytes'][i]}
         <input type="number" min="1" value={rules[key]||''} onChange={e=>{clear();setRules({...rules,[key]:+e.target.value})}}/></label>)}
-      <label>Choose image<input type="file" accept="image/jpeg,image/png" onChange={e=>{clear();const selected=e.target.files?.[0];setFile(selected);if(selected && !signature && validRules(rules)) void run(false,selected)}}/></label>
+      <label>Choose image<input type="file" accept="image/jpeg,image/png" onChange={e=>{clear();setFile(e.target.files?.[0])}}/></label>
     </div>
+    {file && <p className="localFile"><b>{file.name}</b></p>}
     {!validRules(rules) && <p>Use positive integers up to 10 MB, 12 MP and 8,192 px per side.</p>}
     {original && frame && !result ? <PhotoEditor photo={original} frame={frame} change={setFrame}
       rules={rules} busy={busy} apply={()=>run()} cancel={clear}/> : <>

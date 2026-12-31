@@ -10,8 +10,8 @@ export function PdfPanel({initialFile,initialKB,embedded=false,locked,confirmed,
   const [busy,setBusy] = useState(false)
   const [reviewed,setReviewed] = useState(false)
   useEffect(()=>{
-    update({blob:result?.blob,limit:Number(limit)*1000,size:result?.size,pages:result?.pages,failed:!!error,busy,reviewed})
-  },[limit,result,error,busy,reviewed,update])
+    update({selected:!!file,blob:result?.blob,limit:Number(limit)*1000,size:result?.size,pages:result?.pages,failed:!!error,busy,reviewed})
+  },[file,limit,result,error,busy,reviewed,update])
   const worker = useRef<Worker | null>(null)
   const timeout = useRef<number | undefined>(undefined)
   useEffect(()=>()=>{window.clearTimeout(timeout.current);worker.current?.terminate();worker.current=null},[])
@@ -63,7 +63,7 @@ export function PdfPanel({initialFile,initialKB,embedded=false,locked,confirmed,
           <label>Choose PDF · up to 10 MB<input required type="file" accept=".pdf,application/pdf"
             onChange={e=>{clear();setFile(e.target.files?.[0])}}/></label>
         </div>
-        {file && <p>Original · {file.size.toLocaleString()} bytes</p>}
+        {file && <p className="localFile"><b>{file.name}</b><br/>Original · {file.size.toLocaleString()} bytes</p>}
         {busy && <p role="status">Checking PDF and fitting it to the limit...</p>}
         {!valid && <p>Enter a whole number from 1 to 10,000 KB.</p>}
         {error && file && valid && <button className="action" onClick={run}>Retry PDF check</button>}

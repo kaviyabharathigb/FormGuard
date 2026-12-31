@@ -10,9 +10,11 @@ A photo can fit an 80 KB limit and still fail because it has the wrong dimension
 
 ## Upload together
 
-Open **Upload together** or **Package**. Select or drop up to one portrait, one signature and one PDF (10 MB each). Check the suggested roles and limits, then choose **Prepare matched files**. FormGuard reads file headers and compares image proportions with the active requirements. It cannot recognize document content. Correct guesses before preparing. Use Scan instructions separately for portal screenshots.
+Open **Upload together** or **Package**. Select or drop JPEG, PNG and PDF files in one or more batches. Each file can be up to 10 MB. The package holds a main photo, a main PDF and six extra documents in any mix.
 
-Selected files replace the main photo, main PDF or first signature slot shown on screen. Other files stay in place. Review the signature in Package and use the photo and PDF review shortcuts. Open Readiness to download the ZIP. Add duplicate types separately.
+Review the thumbnails, file types and limits. FormGuard compares image proportions with your rules and looks for colour or dark marks on a light background. These clues can be misleading. Correct a type or remove individual files before choosing **Prepare matched files**. Unreadable inputs are listed separately. Use Scan instructions for portal screenshots.
+
+Matching empty slots fill first. Existing uploads stay in place. New extras inherit the active limits for their type. Check every file before downloading the ZIP in Readiness. Source names appear locally and are excluded from report text and ZIP entry names. Files can still contain metadata.
 
 ## Try it with practice files
 

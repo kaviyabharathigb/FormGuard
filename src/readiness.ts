@@ -1,6 +1,6 @@
 import { validate, sameShape, type Photo, type Rules } from './rules.ts'
 
-export type PdfState = {blob?:Blob,limit:number, size?:number, pages?:number, failed?:boolean, busy?:boolean, reviewed?:boolean}
+export type PdfState = {selected?:boolean,blob?:Blob,limit:number, size?:number, pages?:number, failed?:boolean, busy?:boolean, reviewed?:boolean}
 type Status = 'Pass' | 'Fail' | 'Pending'
 type Check = {label:string,status:Status,detail:string}
 function check(label:string,ok:boolean|undefined,detail:string):Check {

@@ -1,3 +1,4 @@
+import type {Slot} from './detect'
 import {Batch} from './Batch'
 import {PhotoEditor} from './PhotoEditor'
 import {center,type Frame} from './framing'
@@ -54,12 +55,12 @@ function App() {
   const [includePhoto,setIncludePhoto]=useState(true)
   const [includePdf,setIncludePdf]=useState(true)
   const serial=useRef(0)
-  const updateExtra=useCallback((id:number,group:Group,limits?:Rules)=>{
-    setExtras(list=>list.map(item=>item.id===id?{...item,group,initial:limits??item.initial}:item))
+  const updateExtra=useCallback((id:number,group:Group,limits?:Rules,selected?:boolean,kb?:number)=>{
+    setExtras(list=>list.map(item=>item.id===id?{...item,group,selected,kb,initial:limits??item.initial}:item))
   },[])
-  function add(kind:Extra['kind'],initial?:Extra['initial'],upload?:File){
+  function add(kind:Extra['kind'],initial?:Extra['initial'],upload?:File,kb?:number){
     const id=++serial.current
-    setExtras(list=>[...list,{kind,id,initial,upload,group:{title:kind+' #'+id,source:'Additional document',rows:[]}}])
+    setExtras(list=>[...list,{kind,id,initial,upload,kb,selected:!!upload,group:{title:kind+' #'+id,source:'Additional document',rows:[]}}])
   }
   const [profile,setProfile]=useState<Profile>()
   function activate(p?:Profile) {
@@ -94,6 +95,7 @@ function App() {
   const [edited, setEdited] = useState(false)
   const [editing, setEditing] = useState(false)
   const [time, setTime] = useState('')
+  const [photoName,setPhotoName]=useState('')
   const [photo, setPhoto] = useState<Photo>()
   const [result, setResult] = useState<Photo>()
   const [clear, setClear] = useState(false)
@@ -115,6 +117,7 @@ function App() {
     setClear(false)
     setError('')
     setResult(undefined)
+    setPhotoName('')
     setPhoto(undefined)
     setEditing(false)
     setFrame(undefined)
@@ -152,7 +155,7 @@ function App() {
       const input = files?.[0]
       const original = input ? await inspect(input) : photo
       if (!original || signal.aborted) return
-      if(input) {setPhoto(original);decoded=true}
+      if(input) {setPhotoName(input.name);setPhoto(original);decoded=true}
       const output = frame && !input ? await prepare(original,rules,signal,false,frame)
         : await autoPrepare(original,rules,signal)
       if (signal.aborted) return
@@ -169,6 +172,12 @@ function App() {
   }
   const signature=extras.find(item=>item.kind==='Signature')
   const signatureRules=signature?.initial??{width:280,height:100,bytes:50000}
+  const available:Slot[]=[]
+  if(!photo && !busy) available.push({id:0,kind:'Photo',title:'Main photo'})
+  if(!pdfState.selected && !pdfState.blob && !pdfState.busy) available.push({id:0,kind:'PDF',title:'Main PDF'})
+  for(const item of extras) if(!item.selected && !item.group.blob){
+    available.push({id:item.id,kind:item.kind,title:item.group.title,rules:item.initial,kb:item.kb})
+  }
   const headings = ['Set your photo requirements', 'Choose your photo', good ? 'Your photo meets the rules' : 'Check your photo', 'Review the final copy']
   return <>
     <header><div className="bar"><img width="169" src={logo} alt="FormGuard"/>
@@ -216,10 +225,17 @@ function App() {
         <h1>Application package</h1>
         {packing && <Batch photo={rules} signature={signatureRules} pdfKB={pdfState.limit/1000}
           allowPhoto={profile?.photo??true} allowPdf={profile?.pdf??true} busy={busy||!!pdfState.busy}
-          signatureTarget={signature?.group.title??(extras.length<6?'New signature':'')}
+          available={available} space={6-extras.length}
           apply={items=>{
-            for(const {file,role} of items){
-              if(role==='Photo'){
+            for(const {file,slot} of items){
+              const role=slot.kind
+              if(slot.id<0){
+                add(role,role==='Photo'?rules:role==='Signature'?signatureRules:undefined,file,
+                  role==='PDF'?pdfState.limit/1000:undefined)
+              }else if(slot.id>0){
+                setExtras(list=>list.map(item=>item.id===slot.id?
+                  {...item,upload:file,selected:true,version:(item.version??0)+1,group:{...item.group,blob:undefined,rows:[]}}:item))
+              }else if(role==='Photo'){
                 go(1)
                 setTime(new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}))
                 setIncludePhoto(true)
@@ -230,10 +246,7 @@ function App() {
                 setBatchPdf({file,kb:String(pdfState.limit/1000)})
                 setPdfState({limit:pdfState.limit,busy:true})
                 setRevision(n=>n+1)
-              }else if(signature){
-                setExtras(list=>list.map(item=>item.id===signature.id?
-                  {...item,upload:file,version:(item.version??0)+1,group:{...item.group,blob:undefined,rows:[]}}:item))
-              }else add('Signature',signatureRules,file)
+              }
             }
           }}/>}
         <p>Review each prepared file before downloading the package. Change limits in the document tabs or signature card.</p>
@@ -333,6 +346,7 @@ function App() {
             <button className="text" onClick={()=>go(1)}>Replace photo</button>
           </>}
           {step===3 && photo && result && <>
+            {photoName && <p className="localFile"><b>{photoName}</b></p>}
             {automatic && <p role="status">{result===photo?'Your JPEG already fits. No changes made.':'Automatically prepared a JPEG to fit your rules. Strong compression can soften details.'}</p>}
             {automatic && !sameShape(photo,rules) && <>
               <p>White padding keeps your whole photo visible. If borders are forbidden, choose Adjust framing and Crop to fit.</p>
