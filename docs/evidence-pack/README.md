@@ -287,3 +287,25 @@ At 360 and 1366 px, deliberately misleading filenames still produced a ZIP with 
 Image proportions cannot establish identity or content. Review matches and output clarity. Add duplicate types separately. Exact model and reasoning effort were unconfirmed for Day 24.
 
 [Detection tests](../../test/detect.test.mjs) and [mixed upload test](../../test/unified-browser.mjs) and [deployment](https://github.com/kaviyabharathigb/FormGuard/actions/runs/52946114619)
+
+## Day 25
+
+**Goal**
+Improve automatic document detection, support multiple files of each type and make the unified upload experience more intuitive.
+
+**User control**
+Add files in several selections. Preview images, see suggested types and limits, correct a guess or remove one file. Valid files survive a rejected input. Existing uploads stay in place.
+
+**Implementation**
+Codex added local thumbnail analysis for ink coverage and colour alongside shape matching. Conflicting evidence leaves the choice open. PDF candidates need a header and end marker before the worker checks structure. Matching empty slots fill first.
+
+**Regression checks**
+68 unit tests, 11 browser scripts, production build and volunteer kit passed. Coverage includes incomplete PDFs, ambiguous previews, a seven-signature overflow, role corrections, removing a file and keeping source names out of the report.
+
+**Public release**
+At 360 and 1366 px, two batches of synthetic fixtures with misleading filenames produced a ZIP with two 300 x 400 photos, two 280 x 100 signatures, two unchanged PDFs and a readiness report.
+
+**Limits and attribution**
+The package holds a main photo, a main PDF and six extras. Colour and ink are heuristics. Real-world accuracy was not measured. Exact model and reasoning effort were unconfirmed for Day 25.
+
+[Detection tests](../../test/detect.test.mjs) and [mixed upload test](../../test/unified-browser.mjs) and [deployment](https://github.com/kaviyabharathigb/FormGuard/actions/runs/52949064790)
