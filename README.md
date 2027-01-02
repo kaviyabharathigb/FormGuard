@@ -66,7 +66,7 @@ node test/make-samples.mjs
 npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
 ```
 
-Open [the local app](http://127.0.0.1:5173/). With Vite running, use a second terminal for `npm test` and `npm run build`. Run all nine Chrome scripts in PowerShell with
+Open [the local app](http://127.0.0.1:5173/). With Vite running, use a second terminal for `npm test` and `npm run build`. Run all 13 Chrome scripts in PowerShell with
 
 ```powershell
 foreach ($file in Get-ChildItem test/*browser.mjs) {
