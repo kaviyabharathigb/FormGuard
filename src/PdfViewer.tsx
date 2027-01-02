@@ -1,7 +1,8 @@
 import {useEffect,useRef,useState} from 'react'
 import type {PDFDocumentProxy,PDFDocumentLoadingTask,RenderTask} from 'pdfjs-dist'
 import worker from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
-import {ChevronLeft,ChevronRight,Minus,Plus} from 'lucide-react'
+import {ChevronLeft,ChevronRight,Minus,Plus,Search} from 'lucide-react'
+import 'pdfjs-dist/web/pdf_viewer.css'
 
 export function PdfViewer({blob}:{blob:Blob}){
   const [doc,setDoc]=useState<PDFDocumentProxy>()
@@ -10,6 +11,10 @@ export function PdfViewer({blob}:{blob:Blob}){
   const [width,setWidth]=useState(0)
   const [problem,setProblem]=useState('')
   const [drawing,setDrawing]=useState(true)
+  const [query,setQuery]=useState('')
+  const [matches,setMatches]=useState<number[]>([])
+  const [matchIndex,setMatchIndex]=useState(0)
+  const [searching,setSearching]=useState(false)
   const area=useRef<HTMLDivElement>(null)
   useEffect(()=>{
     const box=area.current!
@@ -58,14 +63,53 @@ export function PdfViewer({blob}:{blob:Blob}){
       render=sheet.render({canvas,viewport})
       await render.promise
       if(stopped)return
-      box.replaceChildren(canvas)
+      const layer=document.createElement('div')
+      layer.className='pdfTextLayer'
+      box.replaceChildren(canvas,layer)
+      const pdf=await import('pdfjs-dist')
+      const text=await sheet.getTextContent()
+      if(stopped)return
+      const textLayer=new pdf.TextLayer({textContentSource:text,container:layer,viewport:css})
+      await textLayer.render()
+      if(stopped)return
+      layer.querySelectorAll('span').forEach(span=>{if(query && span.textContent?.toLowerCase().includes(query.trim().toLowerCase()))span.classList.add('pdfSearchMatch')})
       box.scrollTo(0,0)
       setDrawing(false)
     }
     paint(doc).catch(()=>{if(!stopped)setProblem('This page could not be rendered. Download the PDF to inspect it.')})
     return ()=>{stopped=true;render?.cancel();box.replaceChildren()}
-  },[doc,page,width,zoom])
+  },[doc,page,width,zoom,query])
+  useEffect(()=>{
+    if(!doc || !query.trim()){setMatches([]);setMatchIndex(0);setSearching(false);return}
+    let cancelled=false
+    setSearching(true)
+    async function find(){
+      const pages:number[]=[]
+      const term=query.trim().toLocaleLowerCase()
+      for(let i=1;i<=doc!.numPages;i++){
+        const content=await (await doc!.getPage(i)).getTextContent()
+        if(cancelled)return
+        if(content.items.some(item=>'str' in item && item.str.toLocaleLowerCase().includes(term))) pages.push(i)
+      }
+      if(!cancelled){setMatches(pages);setMatchIndex(pages.length?0:-1);setSearching(false);if(pages.length)setPage(pages[0])}
+    }
+    find().catch(()=>{if(!cancelled){setMatches([]);setMatchIndex(-1);setSearching(false)}})
+    return ()=>{cancelled=true}
+  },[doc,query])
+  function moveMatch(delta:number){
+    if(!matches.length)return
+    const next=(matchIndex+delta+matches.length)%matches.length
+    setMatchIndex(next);setPage(matches[next])
+  }
   return <div className="pdfViewer">
+    <div className="pdfSearch">
+      <label htmlFor="pdf-search"><Search aria-hidden/> Search PDF text</label>
+      <input id="pdf-search" type="search" value={query} onChange={event=>setQuery(event.target.value)} placeholder="Find text in this PDF" disabled={!doc}/>
+      <span role="status" aria-live="polite">{searching?'Searching…':query.trim()?(matches.length?matches.length+' matching page(s)':'No matches'):''}</span>
+      <button aria-label="Previous search result" disabled={!matches.length} onClick={()=>moveMatch(-1)}>Previous match</button>
+      <span aria-live="polite">{matches.length?matchIndex+1+' of '+matches.length:''}</span>
+      <button aria-label="Next search result" disabled={!matches.length} onClick={()=>moveMatch(1)}>Next match</button>
+    </div>
     <div className="pageTools">
       <div>
         <button aria-label="Previous page" disabled={page===1} onClick={()=>setPage(page-1)}><ChevronLeft/></button>
@@ -95,3 +139,5 @@ export function PdfPreviewButton({blob}:{blob:Blob}){
     </dialog>
   </>
 }
+
+import 'pdfjs-dist/web/pdf_viewer.css'

@@ -347,3 +347,22 @@ At 360 px with touch emulation and 1366 px on desktop, the test sampled text, wh
 This was Chrome emulation, not a physical phone test. The canvas has no selectable text. Download the PDF for an accessible reader. Exact model and reasoning effort were unconfirmed for Day 27.
 
 [Rendering test](../../test/pdf-viewer-browser.mjs) and [deployment](https://github.com/kaviyabharathigb/FormGuard/actions/runs/52964553945)
+
+## Day 28
+
+**Goal**
+Add selectable text and search to the PDF viewer, then verify it on mobile and desktop layouts.
+
+**Implementation**
+PDF.js text spans overlay the rendered page for selection. Search scans embedded document text locally, moves between matching pages and highlights matching spans. Status is announced to assistive technology.
+
+**Checks**
+68 unit tests, 13 browser scripts, the production build and volunteer kit passed. The two-page fixture verifies selection, cross-page search, highlighted results, no-match feedback, navigation, zoom and unchanged PDF bytes.
+
+**Live verification**
+Chrome touch emulation at 360 px and desktop at 1366 px verified page pixels, text, selection and search. Physical mobile devices were not tested.
+
+**Limits**
+Scanned pages without embedded text still need OCR. Search highlights text items containing the phrase. Exact model and effort settings were unconfirmed for Day 28.
+
+[PDF viewer test](../../test/pdf-viewer-browser.mjs)

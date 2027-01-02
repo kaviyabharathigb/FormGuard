@@ -240,3 +240,14 @@ nav button{padding:0 4px;min-width:48px}
 .pdfPaper{scrollbar-gutter:stable;height:clamp(145px,calc(100dvh - 300px),65dvh);overflow:auto;background:#dce6ef;border-radius:8px;overscroll-behavior:contain}
 .pdfPaper canvas{display:block;margin:8px auto;background:white;box-shadow:0 1px 5px #10244233}
 @media(max-width:560px){.pageTools{justify-content:center}.reviewDialog{padding:12px}}
+.pdfSearch{display:grid;grid-template-columns:minmax(120px,1fr) auto auto;align-items:center;gap:6px;margin:8px 0}
+.pdfSearch label{grid-column:1/-1;display:flex;align-items:center;gap:6px;font-weight:600}
+.pdfSearch input{min-width:0;width:100%;height:44px;padding:8px;border:1px solid #718299;border-radius:8px}
+.pdfSearch button{min-height:44px;padding:0 10px;background:#eaf4f3;color:var(--pine)}
+.pdfSearch span{font-size:13px}
+.pdfTextLayer{position:absolute;inset:8px auto auto 50%;transform:translateX(-50%);transform-origin:top left;line-height:1;user-select:text}
+.pdfTextLayer span{color:transparent;position:absolute;white-space:pre;cursor:text;transform-origin:0% 0%}
+.pdfTextLayer ::selection{background:#2b85f580;color:transparent}
+.pdfSearchMatch{background:#ffde59a8;border-radius:2px}
+.pdfPaper{position:relative}
+@media(max-width:420px){.pdfSearch{grid-template-columns:1fr 1fr}.pdfSearch label,.pdfSearch input,.pdfSearch span[role=status]{grid-column:1/-1}}
