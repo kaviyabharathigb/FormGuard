@@ -366,3 +366,17 @@ Chrome touch emulation at 360 px and desktop at 1366 px verified page pixels, te
 Scanned pages without embedded text still need OCR. Search highlights text items containing the phrase. Exact model and effort settings were unconfirmed for Day 28.
 
 [PDF viewer test](../../test/pdf-viewer-browser.mjs)
+
+## Day 29
+
+**Goal**
+Run end-to-end release checks across document workflows, accessibility, privacy and deployment.
+
+**Results**
+68 unit tests and the production build passed. All 13 browser scripts passed against the live site. The volunteer kit passed. Privacy checks reported zero unexpected external requests. Dashboard accessibility checks passed at both tested layouts.
+
+**Release review**
+PDF text selection and search passed at 360 px with Chrome touch emulation and 1366 px desktop. Photo, signature and PDF flows, mixed file packages, download parity and OCR review also passed.
+
+**Limitations**
+Mobile checks used browser emulation, not physical devices. The build reports existing non-blocking lucide-react client-directive warnings. Exact model and effort settings for Day 29 were unconfirmed.
